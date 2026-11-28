@@ -42,13 +42,14 @@ const notAuthorizedMessage = loadNotAuthorizedMessage();
  * @return a notifier whose connection is the given one (changeable through the returned state), recording what it
  *     displays
  */
-function createNotifier(connection, getMessage, forgetMessage = vi.fn()) {
+function createNotifier(connection, getMessage, forgetMessage = vi.fn(), withFailure = false) {
   const state = { connection, displayed: [] };
   state.notifier = notAuthorizedMessage.createNotifier({
     getConnection: () => state.connection,
     getMessage,
     forgetMessage,
     show: (message, context) => state.displayed.push({ message, context }),
+    ...(withFailure ? { showFailure: (context) => state.displayed.push({ failure: true, context }) } : {}),
     remove: () => {
       state.displayed = [];
     },
@@ -57,15 +58,35 @@ function createNotifier(connection, getMessage, forgetMessage = vi.fn()) {
 }
 
 /**
+ * @return a notifier like the one of createNotifier, which also displays the failures of the requests made while the
+ *     user can read the data of the connection
+ */
+function createFailureNotifier(connection, getMessage, forgetMessage = vi.fn()) {
+  return createNotifier(connection, getMessage, forgetMessage, true);
+}
+
+/**
  * @param answers the successive answers of the check of the connection: the message telling that the user can't read
  *     its data, or an empty message when they can
  * @return a notifier of the QA connection whose messages are loaded by a message loader, with the checks it requested
  */
 function createLoadingNotifier(...answers) {
+  return createLoadingNotifierOf(createNotifier, answers);
+}
+
+/**
+ * @return a notifier like the one of createLoadingNotifier, which also displays the failures of the requests made
+ *     while the user can read the data of the connection
+ */
+function createLoadingNotifierWithFailure(...answers) {
+  return createLoadingNotifierOf(createFailureNotifier, answers);
+}
+
+function createLoadingNotifierOf(create, answers) {
   const fetchMessage = vi.fn();
   answers.forEach((answer) => fetchMessage.mockReturnValueOnce(Promise.resolve(answer)));
   const messages = notAuthorizedMessage.createMessageLoader(fetchMessage);
-  const state = createNotifier("QA", messages.get, messages.forget);
+  const state = create("QA", messages.get, messages.forget);
   state.checks = fetchMessage.mock.calls;
   return state;
 }
@@ -147,6 +168,49 @@ describe("createNotifier", () => {
     await state.notifier.suggestionsFailed("filters");
 
     expect(state.checks).toEqual([["QA"]]);
+  });
+
+  it("displays the failure when the user can read the data of the connection", async () => {
+    // E.g. OpenProject can't be reached: the picker of the work packages tells that it can't search them.
+    const state = createFailureNotifier("QA", () => Promise.resolve(""));
+
+    await state.notifier.suggestionsFailed("picker");
+
+    expect(state.displayed).toEqual([{ failure: true, context: "picker" }]);
+  });
+
+  it("displays the message rather than the failure when the user can't read the data of the connection", async () => {
+    const state = createFailureNotifier("QA", () => Promise.resolve(MESSAGE));
+
+    await state.notifier.suggestionsFailed("picker");
+
+    expect(state.displayed).toEqual([{ message: MESSAGE, context: "picker" }]);
+  });
+
+  it("ignores the failure on a connection that was changed while its message was loading", async () => {
+    let resolveMessage;
+    const state = createFailureNotifier("QA", () => new Promise((resolve) => {
+      resolveMessage = resolve;
+    }));
+
+    const failure = state.notifier.suggestionsFailed("picker");
+    state.connection = "Other";
+    state.notifier.connectionChanged();
+    resolveMessage("");
+    await failure;
+
+    expect(state.displayed).toEqual([]);
+  });
+
+  it("removes the failure once the suggestions are retrieved", async () => {
+    // E.g. OpenProject answers again.
+    const state = createLoadingNotifierWithFailure("", "");
+    await state.notifier.suggestionsFailed("picker");
+    expect(state.displayed).toEqual([{ failure: true, context: "picker" }]);
+
+    state.notifier.suggestionsLoaded();
+
+    expect(state.displayed).toEqual([]);
   });
 
   it("removes the message once the suggestions are retrieved", async () => {

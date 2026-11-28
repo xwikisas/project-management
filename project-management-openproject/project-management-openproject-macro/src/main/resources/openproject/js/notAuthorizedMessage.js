@@ -24,7 +24,8 @@
  * retrieved again or when the connection changes. The message is kept until a request on its connection succeeds
  * (e.g. once the user connected their account in another tab), the next failure checking again whether the user can
  * read the data; the absence of message isn't kept, so that a user whose access expired gets the message on the next
- * failure.
+ * failure. When the user can read the data, the request failed for another reason (e.g. OpenProject can't be reached):
+ * a generic failure message can be displayed instead, with the same life cycle.
  */
 define('openproject-not-authorized-message', [], function () {
   'use strict';
@@ -67,8 +68,11 @@ define('openproject-not-authorized-message', [], function () {
    *       succeeded: the user can read its data now (see createMessageLoader#forget)
    *     - show: (html, context) => displays the message, unless it's already displayed, the context being the one of
    *       the failure, e.g. the filters whose suggestions failed
-   *     - remove: () => removes the message, if displayed
-   * @return the handlers of the events changing the message: suggestionsFailed(context), suggestionsLoaded,
+   *     - showFailure: (context) => displays a message telling that the request failed although the user can read the
+   *       data of the connection (e.g. OpenProject can't be reached), unless it's already displayed; optional: without
+   *       it, nothing is displayed in this case
+   *     - remove: () => removes the messages, if displayed
+   * @return the handlers of the events changing the messages: suggestionsFailed(context), suggestionsLoaded,
    *     connectionChanged
    */
   const createNotifier = function (options) {
@@ -80,8 +84,13 @@ define('openproject-not-authorized-message', [], function () {
         }
         return options.getMessage(connection).then(message => {
           // The connection may have changed while the message was loading.
-          if (message && options.getConnection() === connection) {
+          if (options.getConnection() !== connection) {
+            return;
+          }
+          if (message) {
             options.show(message, context);
+          } else if (typeof options.showFailure === 'function') {
+            options.showFailure(context);
           }
         });
       },

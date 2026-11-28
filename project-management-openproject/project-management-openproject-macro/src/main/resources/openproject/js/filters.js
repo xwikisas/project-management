@@ -27,6 +27,10 @@
        XWiki.EntityType.DOCUMENT)).getURL('jsx', 'resource=openproject/js/notAuthorizedMessage.js')
    }
  });
+ define('openproject.filters.messages', {
+   prefix: 'openproject.macro.source.list.',
+   keys: ['retrievalFailed']
+ });
  require(['jquery', 'openproject-connection', 'openproject-version-suggestions', 'openproject-not-authorized-message'],
    function ($, connection, versionSuggestions, notAuthorizedMessage) {
    let getInstance = connection.getInstance;
@@ -128,19 +132,33 @@
    });
    /*
     * The same message is displayed above the picker of the specific work packages when it can't search or look up
-    * the work packages (see workItemPicker.js), which then can't be found.
+    * the work packages (see workItemPicker.js), which then can't be found. When the user can read the data of the
+    * connection, the request failed for another reason (e.g. OpenProject can't be reached): a generic error message is
+    * displayed instead, as the work package search of the WYSIWYG editor does. Each message replaces the other one.
     */
+   let showPickerMessage = function (picker, className, createMessage) {
+     if (!picker.children('.' + className).length) {
+       picker.children('.op-picker-not-authorized, .op-picker-failed').remove();
+       picker.prepend(createMessage());
+     }
+   };
    let pickerNotAuthorizedNotifier = notAuthorizedMessage.createNotifier({
      getConnection: getInstance,
      getMessage: notAuthorizedMessages.get,
      forgetMessage: notAuthorizedMessages.forget,
      show: function (message, picker) {
-       if (!picker.children('.op-picker-not-authorized').length) {
-         picker.prepend(createNotAuthorizedMessage(message, 'op-picker-not-authorized'));
-       }
+       showPickerMessage(picker, 'op-picker-not-authorized',
+         () => createNotAuthorizedMessage(message, 'op-picker-not-authorized'));
+     },
+     showFailure: function (picker) {
+       // The translation is loaded once needed, so that the other features of this script don't depend on it.
+       require(['xwiki-l10n!openproject.filters.messages'], function (l10n) {
+         showPickerMessage(picker, 'op-picker-failed', () => $('<div class="box errormessage op-picker-failed"></div>')
+           .attr('role', 'alert').text(l10n.get('retrievalFailed')));
+       });
      },
      remove: function () {
-       $('.macro-editor-modal .op-picker-not-authorized').remove();
+       $('.macro-editor-modal').find('.op-picker-not-authorized, .op-picker-failed').remove();
      }
    });
    $(document).on('suggestionsFailed', '.macro-editor-modal .pm-workitem-picker', function () {
