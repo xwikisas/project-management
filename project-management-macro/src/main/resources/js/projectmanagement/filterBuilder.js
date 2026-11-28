@@ -278,8 +278,11 @@ define('project-management-filter-builder', ['jquery', 'filterDisplayer', 'proje
     /*
      * The filters on the properties that the builder doesn't have (e.g. a name that the tool doesn't know, written by
      * hand in a query) can't be shown as rows, but are kept as they are: each one is listed as a row naming it, with
-     * the condition as written and a remove action, so that no condition is hidden. They aren't listed while the
-     * properties load, which may have them (e.g. a custom field of the chosen instance).
+     * the condition as written and a remove action, so that no condition is hidden. The row of a filter is added after
+     * the rows shown so far, e.g. after the conditions read before it from a query, and stays in place among the rows
+     * added later: the filters are written in the order of the rows (see getJson). The rows are hidden while the
+     * properties load, which may have them (e.g. a custom field of the chosen instance): the rows of the filters whose
+     * property is then known take their place (see setProperties).
      */
     let getKeptRows = function () {
       return builder.addPoint.children('.proj-manag-constraint-kept');
@@ -291,29 +294,34 @@ define('project-management-filter-builder', ['jquery', 'filterDisplayer', 'proje
         .map(constraint => String(constraint.value)));
       return queryWriter.toQuery([filter], new Map([[filter.property, names]]));
     };
-    let updateKeptRows = function () {
-      let filters = builder.constraintBuilder.hasClass(PROPERTIES_LOADING_CLASS) ? [] : builder.pending;
-      let shown = getKeptRows().map((index, row) => $(row).data('keptCondition')).get();
-      let conditions = filters.map(getKeptCondition);
-      if (JSON.stringify(shown) === JSON.stringify(conditions)) {
-        return;
-      }
-      getKeptRows().remove();
-      filters.forEach((filter, index) => {
-        let row = builder.template.clone().removeAttr('id').removeClass('hidden').addClass('proj-manag-constraint-kept')
-          .data('keptCondition', conditions[index]);
-        row.children('.proj-manag-constraint-name, .proj-manag-constraint-operator-container,'
-          + ' .proj-manag-constraint-value-container').remove();
-        row.find('.proj-manag-constraint-title').text(filter.property).after($('<div></div>')
-          .addClass('box warningmessage proj-manag-constraint-kept-message')
-          .text((builder.l10n.keptCondition || '{0}').replace('{0}', () => conditions[index])));
-        row.find('.proj-manag-delete-filter').on('click', function (event) {
-          event.preventDefault();
-          builder.pending = builder.pending.filter(pending => pending !== filter);
-          onChange();
-        });
-        builder.addPoint.append(row);
+    let getKeptFilter = function (row) {
+      return builder.pending.find(pending => pending.property == row.data('keptProperty'));
+    };
+    let addKeptRow = function (filter) {
+      let row = builder.template.clone().removeAttr('id').removeClass('hidden').addClass('proj-manag-constraint-kept')
+        .data('keptProperty', filter.property);
+      row.children('.proj-manag-constraint-name, .proj-manag-constraint-operator-container,'
+        + ' .proj-manag-constraint-value-container').remove();
+      row.find('.proj-manag-constraint-title').text(filter.property).after($('<div></div>')
+        .addClass('box warningmessage proj-manag-constraint-kept-message'));
+      row.find('.proj-manag-delete-filter').on('click', function (event) {
+        event.preventDefault();
+        builder.pending = builder.pending.filter(pending => pending.property != filter.property);
+        onChange();
       });
+      builder.addPoint.append(row);
+      return row;
+    };
+    let updateKeptRows = function () {
+      getKeptRows().filter((index, row) => !getKeptFilter($(row))).remove();
+      // A property has a single kept filter, holding all its conditions (see addFilter), shown on a single row.
+      builder.pending.forEach(filter => {
+        let row = getKeptRows().filter((index, keptRow) => $(keptRow).data('keptProperty') == filter.property);
+        let condition = getKeptCondition(filter);
+        (row.length > 0 ? row : addKeptRow(filter)).find('.proj-manag-constraint-kept-message')
+          .text((builder.l10n.keptCondition || '{0}').replace('{0}', () => condition));
+      });
+      getKeptRows().toggleClass('hidden', builder.constraintBuilder.hasClass(PROPERTIES_LOADING_CLASS));
     };
     // No filter can be added while the filters or the properties are loading: the filters being read would be lost,
     // and the properties proposed would be incomplete, or those of another source.
@@ -324,12 +332,27 @@ define('project-management-filter-builder', ['jquery', 'filterDisplayer', 'proje
       updateKeptRows();
       updateSummary();
     };
-    // The filters of the rows, in their order, followed by the filters kept on the properties that the builder doesn't
-    // have, listed after the rows. The filters given under another name of their property keep it (see givenNames).
+    // The filters of the rows, in their order, including the filters kept on the properties that the builder doesn't
+    // have (see updateKeptRows), followed by the kept filters that have no row yet, e.g. while the properties load.
+    // The filters given under another name of their property keep it (see givenNames).
     let getJson = function () {
       let resultJson = {};
-      getRows().each(function () {
+      let addKeptFilter = function (filter) {
+        let jsonFilter = resultJson[filter.property] || { property: filter.property, constraints: [] };
+        jsonFilter.constraints.push(...filter.constraints);
+        resultJson[filter.property] = jsonFilter;
+      };
+      let keptFilters = [];
+      builder.addPoint.children('.proj-manag-constraint, .proj-manag-constraint-kept').each(function () {
         let row = $(this);
+        if (row.hasClass('proj-manag-constraint-kept')) {
+          let keptFilter = getKeptFilter(row);
+          if (keptFilter) {
+            keptFilters.push(keptFilter);
+            addKeptFilter(keptFilter);
+          }
+          return;
+        }
         let property = getRowProperty(row);
         if (!property) {
           return;
@@ -342,11 +365,7 @@ define('project-management-filter-builder', ['jquery', 'filterDisplayer', 'proje
           resultJson[name] = filter;
         }
       });
-      builder.pending.forEach(filter => {
-        let jsonFilter = resultJson[filter.property] || { property: filter.property, constraints: [] };
-        jsonFilter.constraints.push(...filter.constraints);
-        resultJson[filter.property] = jsonFilter;
-      });
+      builder.pending.filter(filter => !keptFilters.includes(filter)).forEach(addKeptFilter);
       return resultJson;
     };
     let onChange = function () {
@@ -519,9 +538,12 @@ define('project-management-filter-builder', ['jquery', 'filterDisplayer', 'proje
      * "aliases" parameter of its filter, e.g. the name of its filter in the tool), under which its filters are then
      * written. The filters on the other properties are kept as they are (see updateKeptRows).
      */
+    let findProperty = function (name) {
+      return builder.cfg.find(i => i.id == name) || builder.cfg.find(i => i.filter
+        && Array.isArray(i.filter.aliases) && i.filter.aliases.some(alias => alias == name));
+    };
     let addFilter = function (filter, focus) {
-      let property = builder.cfg.find(i => i.id == filter.property) || builder.cfg.find(i => i.filter
-        && Array.isArray(i.filter.aliases) && i.filter.aliases.some(alias => alias == filter.property));
+      let property = findProperty(filter.property);
       if (property && property.id != filter.property) {
         builder.givenNames.set(property.id, filter.property);
         filter = Object.assign({}, filter, { property: property.id });
@@ -649,9 +671,22 @@ define('project-management-filter-builder', ['jquery', 'filterDisplayer', 'proje
           displayValue(row, values, false);
         });
       }
-      let pending = builder.pending;
-      builder.pending = [];
-      pending.forEach(filter => addFilter(filter));
+      // The pending filters whose property is still unknown stay as they are, keeping their rows in place. The rows of
+      // the others take the place of their kept rows, e.g. where they were read while the properties were loading,
+      // unless their property has rows already, which they're kept with.
+      let known = builder.pending.filter(filter => findProperty(filter.property));
+      let places = known.map(filter => getKeptRows().filter((index, row) => $(row).data('keptProperty')
+        == filter.property).removeClass('proj-manag-constraint-kept').addClass('hidden'));
+      builder.pending = builder.pending.filter(filter => !known.includes(filter));
+      known.forEach((filter, index) => {
+        let propertyId = findProperty(filter.property).id;
+        let hadRows = getRows(propertyId).length > 0;
+        addFilter(filter);
+        if (!hadRows) {
+          getRows(propertyId).insertBefore(places[index]);
+        }
+        places[index].remove();
+      });
       onChange();
     };
     /*
