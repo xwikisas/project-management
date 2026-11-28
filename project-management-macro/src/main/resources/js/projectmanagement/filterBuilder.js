@@ -284,10 +284,17 @@ define('project-management-filter-builder', ['jquery', 'filterDisplayer', 'proje
     let getKeptRows = function () {
       return builder.addPoint.children('.proj-manag-constraint-kept');
     };
+    // The condition of a kept filter as written in the query: its values read as names (flagged with "name: true",
+    // see queryWriter.fromParsedFilters) are written as names, e.g. foo = "123" rather than the id foo = 123.
+    let getKeptCondition = function (filter) {
+      let names = new Set(filter.constraints.filter(constraint => constraint.name)
+        .map(constraint => String(constraint.value)));
+      return queryWriter.toQuery([filter], new Map([[filter.property, names]]));
+    };
     let updateKeptRows = function () {
       let filters = builder.constraintBuilder.hasClass(PROPERTIES_LOADING_CLASS) ? [] : builder.pending;
       let shown = getKeptRows().map((index, row) => $(row).data('keptCondition')).get();
-      let conditions = filters.map(filter => queryWriter.toQuery([filter]));
+      let conditions = filters.map(getKeptCondition);
       if (JSON.stringify(shown) === JSON.stringify(conditions)) {
         return;
       }

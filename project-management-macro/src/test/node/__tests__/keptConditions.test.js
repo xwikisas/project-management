@@ -143,6 +143,15 @@ describe("a condition of a query on a property that the builder doesn't have by 
       { property: "foo", constraints: [{ operator: "=", value: "bar" }] }]);
   });
 
+  it("is listed with the quotes of its values read as names", () => {
+    // As read from foo = "123" AND foo NOT IN ("me", 7) (the REST API flags the values read as names).
+    builder.addFilter({ property: "foo", constraints: [{ operator: "=", value: "123", name: true },
+      { operator: "!", value: "me", name: true }, { operator: "!", value: "7" }] });
+
+    expect(getRows()).toEqual(["foo | The filters can't show this condition, which is kept as written: "
+      + 'foo = "123" AND foo NOT IN ("me", 7)']);
+  });
+
   it("is the only thing the summary tells about when it's the only condition", () => {
     builder.addFilter({ property: "foo", constraints: [{ operator: "=", value: "bar" }] });
 
