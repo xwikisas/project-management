@@ -264,14 +264,11 @@ class AbstractProjectManagementCalendarMacroTest
         "00:00-00:00, 00:00, 24:00",
         "6:00-0:00:00, 6:00, 24:00",
         "8:00-08:00:30, 8:00, 08:00:30",
-        // The times that can't be read are passed to the calendar as they are.
-        "20:00-6h, 20:00, 6h",
         // Like in the macro editor, a missing start or end is the start or the end of the day, and a value without a
         // dash is a start.
         "07:00-, 07:00, 24:00",
         "' 23:30 - ', 23:30, 24:00",
         "07:00, 07:00, 24:00",
-        "6h-, 6h, 24:00",
         "-19:00, 00:00, 19:00",
         "-00:00, 00:00, 24:00",
         // Without any time, the calendar displays its default hours.
@@ -313,6 +310,29 @@ class AbstractProjectManagementCalendarMacroTest
         // The calendar would display no time slot.
         assertEquals(String.format("The [timeInterval] parameter must end after it starts (e.g. 06:00-20:00), but is "
             + "[%s].", timeInterval), exception.getMessage());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "abc",
+        "20:00-6h",
+        "6h-",
+        "-6h",
+        "07:00-20:00-22:00",
+        "' 07:00 -- 20:00 '",
+        "06:00-20",
+        "6-20"
+    })
+    void executeWithTimeIntervalThatCantBeRead(String timeInterval)
+    {
+        this.parameters.setTimeInterval(timeInterval);
+
+        MacroExecutionException exception = assertThrows(MacroExecutionException.class,
+            () -> this.macro.execute(this.parameters, null, this.macroTransformationContext));
+
+        // The calendar would display the whole day, or no time slot.
+        assertEquals(String.format("The [timeInterval] parameter must hold a start and an end time separated by a "
+            + "dash (e.g. 06:00-20:00), but is [%s].", timeInterval), exception.getMessage());
     }
 
     @ParameterizedTest

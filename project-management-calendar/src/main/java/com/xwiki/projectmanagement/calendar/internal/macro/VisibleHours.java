@@ -61,22 +61,22 @@ final class VisibleHours
     }
 
     /**
-     * The calendar displays no time slot when its visible hours don't end after they start, and hours of the next day
-     * when they end after 24:00: both are reported as an invalid parameter, rather than displaying an empty or a wrong
-     * week or day without explanation. The times that can't be read are passed to the calendar as they are.
+     * The calendar displays the whole day or no time slot for times it can't read, no time slot when its visible
+     * hours don't end after they start, and hours of the next day when they end after 24:00: all are reported as an
+     * invalid parameter, rather than displaying an empty or a wrong week or day without explanation.
      *
      * @param timeInterval the value of the {@code timeInterval} parameter, or {@code null} when it isn't set
      * @return the visible hours
-     * @throws MacroExecutionException if a time of the visible hours comes after 24:00, or if their end doesn't come
-     *     after their start
+     * @throws MacroExecutionException if a time of the visible hours can't be read or comes after 24:00, or if their
+     *     end doesn't come after their start
      */
     static VisibleHours parse(String timeInterval) throws MacroExecutionException
     {
         String[] times = split(timeInterval);
         String start = times[0];
         String end = times[1];
-        Duration startTime = parseTime(start);
-        Duration endTime = parseTime(end);
+        Duration startTime = parseTime(start, timeInterval);
+        Duration endTime = parseTime(end, timeInterval);
         if (isAfterEndOfDay(startTime) || isAfterEndOfDay(endTime)) {
             throw new MacroExecutionException(String.format("The [timeInterval] parameter must hold times between "
                 + "00:00 and 24:00 (e.g. 06:00-20:00), but is [%s].", timeInterval));
@@ -137,13 +137,19 @@ final class VisibleHours
 
     /**
      * @param time a time of the day, e.g. {@code 06:00}, or {@code null}
-     * @return the duration since the start of the day, or {@code null} if there's no time or it can't be read
+     * @param timeInterval the value of the {@code timeInterval} parameter holding the time, for the error message
+     * @return the duration since the start of the day, or {@code null} if there's no time
+     * @throws MacroExecutionException if the time can't be read
      */
-    private static Duration parseTime(String time)
+    private static Duration parseTime(String time, String timeInterval) throws MacroExecutionException
     {
-        Matcher matcher = time != null ? TIME.matcher(time) : null;
-        if (matcher == null || !matcher.matches()) {
+        if (time == null) {
             return null;
+        }
+        Matcher matcher = TIME.matcher(time);
+        if (!matcher.matches()) {
+            throw new MacroExecutionException(String.format("The [timeInterval] parameter must hold a start and an "
+                + "end time separated by a dash (e.g. 06:00-20:00), but is [%s].", timeInterval));
         }
         Duration duration =
             Duration.ofHours(Integer.parseInt(matcher.group(1))).plusMinutes(Integer.parseInt(matcher.group(2)));
