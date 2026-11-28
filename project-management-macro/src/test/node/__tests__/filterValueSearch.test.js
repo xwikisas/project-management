@@ -79,4 +79,18 @@ describe("the search of the values of a list filter", () => {
       },
     });
   });
+
+  it("lists \"No results found\" as a disabled option when no value matches", async () => {
+    const builder = await displayFilterBuilder([STATUS]);
+    builder.addFilter({ property: "status" }, true);
+    const selectize = document.querySelector("input.proj-manag-constraint-value").selectize;
+
+    type(selectize, "zzzz");
+
+    // A listbox may only contain options (axe rule aria-required-children): the message and the typed value to add.
+    const listbox = selectize.dropdown.querySelector("[role=listbox]");
+    const children = [...listbox.children].map((child) => [child.getAttribute("role"), child.textContent]);
+    expect(children).toEqual([["option", "Add zzzz…"], ["option", "No results found"]]);
+    expect(listbox.querySelector(".no-results").getAttribute("aria-disabled")).toBe("true");
+  });
 });

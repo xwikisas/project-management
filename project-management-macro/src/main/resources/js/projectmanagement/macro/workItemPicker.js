@@ -112,6 +112,32 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
     return output;
   };
 
+  /*
+   * The suggestion list of Tom Select (the suggest widget of XWiki 18.x) has the listbox role, so it may only contain
+   * options (axe rule aria-required-children), but Tom Select gives no role to the "No results found" message nor to
+   * the option adding the typed text: they're made options, the message a disabled one, so that they stay in the list
+   * read by screen readers. The message still can't be picked: Tom Select only picks the options it renders as
+   * selectable.
+   * Selectize (XWiki 15.10) has no such message: its suggestions are left as they are.
+   */
+  let giveOptionRoles = function (selectize) {
+    let render = selectize.settings?.render;
+    if (typeof render?.no_results !== 'function') {
+      return;
+    }
+    let addAttributes = function (templateName, attributes) {
+      let renderTemplate = render[templateName];
+      if (typeof renderTemplate === 'function') {
+        render[templateName] = function (...args) {
+          let html = renderTemplate.apply(this, args);
+          return html && $(html).attr(attributes)[0];
+        };
+      }
+    };
+    addAttributes('no_results', {role: 'option', 'aria-disabled': 'true'});
+    addAttributes('option_create', {role: 'option'});
+  };
+
   let renderCreate = function (data) {
     return $('<div class="create option"></div>').text(l10n.get('add', data.input));
   };
@@ -278,6 +304,7 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
       }
     });
     let selectize = input[0].selectize;
+    giveOptionRoles(selectize);
     // The suggest widget gives its own field only the aria-label of the input (Selectize, XWiki 15.10, and Tom Select,
     // XWiki 18.x).
     let field = $(selectize.$control_input || selectize.control_input);
