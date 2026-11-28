@@ -83,16 +83,20 @@ function createNotificationClass(notifications) {
  *
  * @param chartOptions the options of each chart type, as returned by the REST resource listing them, e.g. under
  *   "line", or under "line?client=openproject" for the options worded by a client: the request of the options of a
- *   chart type missing from this object fails
+ *   chart type missing from this object fails; the options requested for a macro (e.g. under
+ *   "line?client=openproject&macro=openprojectopenclosed") are the ones without the macro when the object doesn't have
+ *   them, as the REST resource falls back to the texts without the macro
  * @param chartType the chart type selected in the editor
  * @param value the value of the parameter, e.g. {"metric":"cumulative"}
  * @param client the client of the macro, e.g. openproject, or "" for none
+ * @param macroId the data-macroId attribute of the macro editor, e.g. "openprojectopenclosed/xwiki/2.1"
  * @return the notifications displayed by the editor, as {type, text, shown}, the text being the translation key
  */
-export function displayChartOptions(chartOptions, chartType = "line", value = "", client = "") {
+export function displayChartOptions(chartOptions, chartType = "line", value = "", client = "",
+  macroId = "openprojectchart") {
   const typeOptions = Object.keys({ line: true, ...chartOptions }).filter((type) => !type.includes("?"))
     .map((type) => `<option value="${type}">${type}</option>`).join("");
-  document.body.innerHTML = `<div class="macro-editor-modal"><div class="macro-editor" data-macroId="openprojectchart">
+  document.body.innerHTML = `<div class="macro-editor-modal"><div class="macro-editor" data-macroId="${macroId}">
     <div class="macro-parameter"><select name="type">${typeOptions}</select></div>
     <div class="macro-parameter">
       <label for="parameter-property">Group By</label>
@@ -113,7 +117,11 @@ export function displayChartOptions(chartOptions, chartType = "line", value = ""
   jquery(document).off();
 
   jquery.getJSON = (url) => {
-    const options = chartOptions[url.substring(url.lastIndexOf("/") + 1)];
+    const request = url.substring(url.lastIndexOf("/") + 1);
+    const query = new URLSearchParams(request.split("?")[1] || "");
+    query.delete("macro");
+    const options = chartOptions[request]
+      || chartOptions[request.split("?")[0] + (query.toString() ? "?" + query.toString() : "")];
     return (options ? jquery.Deferred().resolve(options) : jquery.Deferred().reject()).promise();
   };
   const notifications = [];

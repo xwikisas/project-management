@@ -60,9 +60,19 @@ require(['jquery', 'xwiki-l10n!projectmanagement.chart.typeParams', 'xwiki-selec
     let chartType = $('.macro-editor-modal .macro-parameter :input[name=type]').val() || 'line';
     let getChartTypeParamsURL = XWiki.contextPath + '/rest/wikis/' + XWiki.currentWiki + '/projectmanagement/chart/displayers/' + chartType;
     // The options are worded as the client of the macro words them, if it has its own texts (e.g. "work packages").
+    // The macro can word some options its own way too (e.g. another default value), its id being the one of its
+    // editor, e.g. "openprojectopenclosed" for "openprojectopenclosed/xwiki/2.1".
+    let query = new URLSearchParams();
     let client = $('.proj-manag-chart-type-params').attr('data-client');
     if (client) {
-      getChartTypeParamsURL += '?client=' + encodeURIComponent(client);
+      query.set('client', client);
+    }
+    let macro = String(paramsInput.closest('.macro-editor').attr('data-macroId') || '').split('/')[0];
+    if (macro) {
+      query.set('macro', macro);
+    }
+    if (query.toString()) {
+      getChartTypeParamsURL += '?' + query.toString();
     }
     // Displaying the options of the chart type is a refresh of the editor, which only tells when it fails.
     $.getJSON(getChartTypeParamsURL)
