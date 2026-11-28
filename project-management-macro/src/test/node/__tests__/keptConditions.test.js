@@ -57,9 +57,9 @@ const L10N = {
   keptCondition: "The filters can't show this condition, which is kept as written: {0}",
 };
 
-// The rows of the builder: the name of their property and their operator, or the condition kept as written.
+// The rows shown by the builder: the name of their property and their operator, or the condition kept as written.
 function getRows() {
-  return [...document.querySelectorAll(".proj-manag-constraints > div")].map((row) => {
+  return [...document.querySelectorAll(".proj-manag-constraints > div:not(.hidden)")].map((row) => {
     const title = row.querySelector(".proj-manag-constraint-title").textContent;
     const operator = row.querySelector("select.proj-manag-constraint-operator");
     const message = row.querySelector(".proj-manag-constraint-unsupported, .proj-manag-constraint-kept-message");
@@ -198,5 +198,116 @@ describe("a condition of a query on a property that the builder doesn't have by 
 
     expect(getRows()).toEqual([
       "customField5 | The filters can't show this condition, which is kept as written: customField5 = 12"]);
+  });
+});
+
+describe("the conditions kept as written among the other filters", () => {
+  const STATUS = { ...PROJECT, id: "status", name: "Status" };
+  const STATUS_FILTER = { property: "status", constraints: [{ operator: "=", value: "1" }] };
+  const FOO_FILTER = { property: "foo", constraints: [{ operator: "=", value: "bar" }] };
+  const BAZ_FILTER = { property: "baz", constraints: [{ operator: "=", value: "qux" }] };
+  let builder;
+
+  beforeEach(async () => {
+    builder = await displayFilterBuilder([PROJECT, STATUS], { ...L10N, keptCondition: "{0}" });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function getWrittenProperties() {
+    return Object.keys(builder.getConstraints());
+  }
+
+  it("are shown and written where they were read", () => {
+    // As read from project = 3 AND foo = bar AND status = 1 AND baz = qux.
+    [PROJECT_FILTER, FOO_FILTER, STATUS_FILTER, BAZ_FILTER].forEach((filter) => builder.addFilter(filter));
+
+    expect(getRows()).toEqual(["Project | is one of", "foo | foo = bar", "Status | is one of", "baz | baz = qux"]);
+    expect(getWrittenProperties()).toEqual(["project", "foo", "status", "baz"]);
+  });
+
+  it("are shown and written where they were read while the properties were loading", async () => {
+    // The macro editor reads the query while the properties of the chosen instance load.
+    let loadProperties;
+    vi.spyOn($, "getJSON").mockImplementation(() => new Promise((resolve) => {
+      loadProperties = resolve;
+    }));
+    const loaded = builder.setSourceParameters({ instance: "QA" }, false);
+    [PROJECT_FILTER, FOO_FILTER, STATUS_FILTER, BAZ_FILTER].forEach((filter) => builder.addFilter(filter));
+
+    expect(getWrittenProperties()).toEqual(["project", "foo", "status", "baz"]);
+
+    loadProperties([PROJECT, STATUS]);
+    await loaded;
+
+    expect(getRows()).toEqual(["Project | is one of", "foo | foo = bar", "Status | is one of", "baz | baz = qux"]);
+    expect(getWrittenProperties()).toEqual(["project", "foo", "status", "baz"]);
+
+    document.querySelectorAll(".proj-manag-constraint-kept .proj-manag-delete-filter")[1].click();
+
+    expect(getWrittenProperties()).toEqual(["project", "foo", "status"]);
+  });
+
+  it("keep the read order once the properties that none of the filters had are loaded", async () => {
+    let loadProperties;
+    vi.spyOn($, "getJSON").mockImplementation(() => new Promise((resolve) => {
+      loadProperties = resolve;
+    }));
+    builder = await displayFilterBuilder([], { ...L10N, keptCondition: "{0}" });
+    const loaded = builder.setSourceParameters({ instance: "QA" }, false);
+    const labelsFilter = { property: "customField5", constraints: [{ operator: "=", value: "12" }] };
+    [PROJECT_FILTER, FOO_FILTER, labelsFilter, STATUS_FILTER, BAZ_FILTER]
+      .forEach((filter) => builder.addFilter(filter));
+
+    expect(getRows()).toEqual([]);
+
+    loadProperties([PROJECT, STATUS, LABELS]);
+    await loaded;
+
+    expect(getRows()).toEqual(["Project | is one of", "foo | foo = bar", "Labels | is one of", "Status | is one of",
+      "baz | baz = qux"]);
+    expect(getWrittenProperties()).toEqual(["project", "foo", "customField5", "status", "baz"]);
+  });
+
+  it("are written before the filters added below them", () => {
+    builder.addFilter(PROJECT_FILTER);
+    builder.addFilter(FOO_FILTER);
+    // Added by the user, below the kept row.
+    builder.addFilter(STATUS_FILTER);
+
+    expect(getRows()).toEqual(["Project | is one of", "foo | foo = bar", "Status | is one of"]);
+    expect(getWrittenProperties()).toEqual(["project", "foo", "status"]);
+  });
+
+  it("stay in place when one of them is removed", () => {
+    [FOO_FILTER, PROJECT_FILTER, BAZ_FILTER, STATUS_FILTER].forEach((filter) => builder.addFilter(filter));
+
+    document.querySelector(".proj-manag-constraint-kept .proj-manag-delete-filter").click();
+
+    expect(getRows()).toEqual(["Project | is one of", "baz | baz = qux", "Status | is one of"]);
+    expect(getWrittenProperties()).toEqual(["project", "baz", "status"]);
+  });
+
+  it("stay in place, hidden, while the properties of another source load", async () => {
+    let loadProperties;
+    vi.spyOn($, "getJSON").mockImplementation(() => new Promise((resolve) => {
+      loadProperties = resolve;
+    }));
+    [PROJECT_FILTER, FOO_FILTER, STATUS_FILTER].forEach((filter) => builder.addFilter(filter));
+    const read = builder.getConstraints();
+
+    const loaded = builder.setSourceParameters({ instance: "QA" }, true);
+
+    expect(document.querySelector(".proj-manag-constraint-kept").classList.contains("hidden")).toBe(true);
+    expect(getWrittenProperties()).toEqual(["project", "foo", "status"]);
+
+    loadProperties([PROJECT, STATUS]);
+    await loaded;
+
+    expect(getRows()).toEqual(["Project | is one of", "foo | foo = bar", "Status | is one of"]);
+    expect(document.querySelector(".proj-manag-constraint-kept").classList.contains("hidden")).toBe(false);
+    expect(builder.getConstraints()).toEqual(read);
   });
 });
