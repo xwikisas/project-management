@@ -349,4 +349,28 @@ describe("the work item picker", () => {
     expect(getAccessibleName(selectize.control_input)).toBe("Search by subject, id or key");
     expect(getAccessibleDescription(selectize.control_input)).toBe("");
   });
+
+  it("lists \"No results found\" as a disabled option when nothing is found", async () => {
+    const { selectize } = mount();
+
+    await type(selectize, "zzzz");
+
+    // A listbox may only contain options (axe rule aria-required-children).
+    const listbox = selectize.dropdown.querySelector("[role=listbox]");
+    const children = [...listbox.children].map((child) => [child.getAttribute("role"), child.textContent]);
+    expect(children).toEqual([["option", "No results found"]]);
+    expect(listbox.querySelector(".no-results").getAttribute("aria-disabled")).toBe("true");
+    expect(selectize.isOpen).toBe(true);
+  });
+
+  it("lists the typed id to add as an option", async () => {
+    const { selectize } = mount();
+
+    await type(selectize, "999");
+
+    // A listbox may only contain options (axe rule aria-required-children).
+    const listbox = selectize.dropdown.querySelector("[role=listbox]");
+    const children = [...listbox.children].map((child) => [child.getAttribute("role"), child.textContent]);
+    expect(children).toEqual([["option", "Add 999"], ["option", "No results found"]]);
+  });
 });

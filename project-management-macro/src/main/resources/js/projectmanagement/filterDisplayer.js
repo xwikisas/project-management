@@ -117,6 +117,32 @@ define(['jquery', 'moment', 'moment-jdateformatparser', 'xwiki-selectize'], func
       return Object.assign({}, suggestion, { value: writtenValue });
     });
   };
+  /*
+   * The suggestion list of Tom Select (the suggest widget of XWiki 18.x) has the listbox role, so it may only contain
+   * options (axe rule aria-required-children), but Tom Select gives no role to the "No results found" message nor to
+   * the option adding the typed text: they're made options, the message a disabled one, so that they stay in the list
+   * read by screen readers. The message still can't be picked: Tom Select only picks the options it renders as
+   * selectable.
+   * Selectize (XWiki 15.10) has no such message: its suggestions are left as they are.
+   */
+  let giveOptionRoles = function (selectize) {
+    let render = selectize?.settings?.render;
+    if (typeof render?.no_results !== 'function') {
+      return;
+    }
+    let addAttributes = function (templateName, attributes) {
+      let renderTemplate = render[templateName];
+      if (typeof renderTemplate === 'function') {
+        render[templateName] = function (...args) {
+          let html = renderTemplate.apply(this, args);
+          return html && $(html).attr(attributes)[0];
+        };
+      }
+    };
+    addAttributes('no_results', {role: 'option', 'aria-disabled': 'true'});
+    addAttributes('option_create', {role: 'option'});
+  };
+
   let clean = function (type, inputElem, operator) {
     let parent = inputElem.parent();
     switch (type) {
@@ -291,6 +317,7 @@ define(['jquery', 'moment', 'moment-jdateformatparser', 'xwiki-selectize'], func
           selectizeCfg.searchField = ['value', 'label', 'hint', 'queryValue'];
         }
         inputElem.xwikiSelectize(selectizeCfg);
+        giveOptionRoles(inputElem[0].selectize);
         setSuggestTextAlternative(inputElem, params.label);
         break;
       case "boolean":
@@ -309,6 +336,7 @@ define(['jquery', 'moment', 'moment-jdateformatparser', 'xwiki-selectize'], func
           ],
           maxItems: 1
         });
+        giveOptionRoles(inputElem[0].selectize);
         setSuggestTextAlternative(inputElem, params.label);
         break;
       default: // text
