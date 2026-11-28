@@ -73,7 +73,7 @@ class DefaultChartDisplayerResourceTest
             .thenReturn("Hourly");
 
         Map<String, ChartDisplayerParameterInfo> parameters = new LinkedHashMap<>();
-        this.resource.getChartDisplayerInfo("line", null).forEach(info -> parameters.put(info.getId(), info));
+        this.resource.getChartDisplayerInfo("line", null, null).forEach(info -> parameters.put(info.getId(), info));
 
         ChartDisplayerParameterInfo period = parameters.get(PERIOD);
         assertEquals("Date Grouping", period.getLabel());
@@ -101,7 +101,7 @@ class DefaultChartDisplayerResourceTest
             .thenReturn("Default: the number of work packages.");
         when(this.l10n.getTranslationPlain("projectmanagement.chart.parameter.metric.value.count")).thenReturn("Count");
 
-        ChartDisplayerParameterInfo metric = this.resource.getChartDisplayerInfo("pie", "openproject").get(0);
+        ChartDisplayerParameterInfo metric = this.resource.getChartDisplayerInfo("pie", "openproject", null).get(0);
 
         // The client words the texts it has its own way, the other texts are the generic ones.
         assertEquals("Default: the number of work packages.", metric.getDescription());
@@ -109,6 +109,40 @@ class DefaultChartDisplayerResourceTest
         assertEquals(Map.of("count", "Count"), metric.getValueLabels());
         // Without client, the texts are the generic ones.
         assertEquals("Default: the number of work items.",
-            this.resource.getChartDisplayerInfo("pie", "").get(0).getDescription());
+            this.resource.getChartDisplayerInfo("pie", "", null).get(0).getDescription());
+    }
+
+    @Test
+    void getChartDisplayerInfoUsesTheTextsOfTheMacro() throws Exception
+    {
+        ChartTypeDisplayer displayer = this.componentManager.registerMockComponent(ChartTypeDisplayer.class, "line");
+        Map<String, Object> template = new LinkedHashMap<>();
+        template.put(METRIC, "count");
+        template.put(PERIOD, "DAILY");
+        when(displayer.getParameterTypeTemplate()).thenReturn(template);
+        when(displayer.getParameterTypeValues()).thenReturn(Map.of());
+        when(this.l10n.getTranslationPlain("projectmanagement.chart.line.parameter.metric")).thenReturn("Measure");
+        when(this.l10n.getTranslationPlain("openproject.chart.line.parameter.metric.description"))
+            .thenReturn("Default: the number of work packages.");
+        when(this.l10n.getTranslationPlain("openproject.openprojectopenclosed.chart.line.parameter.metric.description"))
+            .thenReturn("Default: the cumulative number of work packages.");
+        when(this.l10n.getTranslationPlain("projectmanagement.chart.line.parameter.period.description"))
+            .thenReturn("Only used when grouping by a date.");
+        when(this.l10n.getTranslationPlain("projectmanagement.mymacro.chart.line.parameter.period.description"))
+            .thenReturn("How the dates are grouped.");
+
+        List<ChartDisplayerParameterInfo> openClosed =
+            this.resource.getChartDisplayerInfo("line", "openproject", "openprojectopenclosed");
+
+        // The macro words the texts it has its own way, the other texts are the ones of the client, then the generic
+        // ones.
+        assertEquals("Default: the cumulative number of work packages.", openClosed.get(0).getDescription());
+        assertEquals("Measure", openClosed.get(0).getLabel());
+        assertEquals("Only used when grouping by a date.", openClosed.get(1).getDescription());
+        // Without its own text, the macro has the one of the client, then its generic one.
+        List<ChartDisplayerParameterInfo> chart =
+            this.resource.getChartDisplayerInfo("line", "openproject", "mymacro");
+        assertEquals("Default: the number of work packages.", chart.get(0).getDescription());
+        assertEquals("How the dates are grouped.", chart.get(1).getDescription());
     }
 }

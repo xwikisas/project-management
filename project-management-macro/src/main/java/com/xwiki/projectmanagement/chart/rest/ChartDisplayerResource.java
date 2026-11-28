@@ -48,13 +48,18 @@ public interface ChartDisplayerResource
      *     {@code null}: each label, description and value label is the one of the client (the translation key
      *     starting with {@code <client>.chart.}, for example {@code openproject.chart.}) if it has one, otherwise the
      *     generic one (the same key starting with {@code projectmanagement.chart.})
+     * @param macro the id of the macro whose editor displays the parameters, for example
+     *     {@code openprojectopenclosed}, or {@code null}: a macro that sets some of the parameters its own way (e.g.
+     *     another default value) words them with the translation keys starting with {@code <client>.<macro>.chart.}
+     *     (or {@code projectmanagement.<macro>.chart.} for a generic text), each one falling back to the text of the
+     *     client, then to the generic one
      * @return the parameters of the chart type, with their labels, descriptions and allowed values
      * @throws XWikiRestException if the parameters can't be retrieved; an unknown chart type gives a {@code 404}
      *     response instead
-     * @since 1.5.0
+     * @since 1.5.1
      */
     @Unstable
     @GET
     List<ChartDisplayerParameterInfo> getChartDisplayerInfo(@PathParam("type") String type,
-        @QueryParam("client") String client) throws XWikiRestException;
+        @QueryParam("client") String client, @QueryParam("macro") String macro) throws XWikiRestException;
 }

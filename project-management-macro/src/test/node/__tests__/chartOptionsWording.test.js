@@ -48,6 +48,16 @@ describe("the chart options", () => {
     expect(getMeasureDescription()).toBe("Default: the number of work packages.");
   });
 
+  it("are worded by the macro", () => {
+    const chartOptions = {
+      ...CHART_OPTIONS,
+      "line?client=openproject&macro=openprojectopenclosed": getMeasureOptions("cumulative work packages"),
+    };
+    displayChartOptions(chartOptions, "line", "", "openproject", "openprojectopenclosed/xwiki/2.1");
+
+    expect(getMeasureDescription()).toBe("Default: the number of cumulative work packages.");
+  });
+
   it("have the generic wording without client", () => {
     displayChartOptions(CHART_OPTIONS);
 

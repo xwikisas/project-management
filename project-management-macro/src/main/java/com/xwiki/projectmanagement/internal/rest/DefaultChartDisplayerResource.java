@@ -56,7 +56,8 @@ public class DefaultChartDisplayerResource extends XWikiResource implements Char
 {
     /**
      * The translation keys are prefixed with the client if it has its own texts (e.g. "work packages" for
-     * OpenProject), otherwise with this generic prefix.
+     * OpenProject), otherwise with this generic prefix, each of them followed by the macro if it has its own texts
+     * (e.g. another default value).
      */
     private static final String GENERIC_PREFIX = "projectmanagement";
 
@@ -74,10 +75,11 @@ public class DefaultChartDisplayerResource extends XWikiResource implements Char
     private ContextualLocalizationManager l10n;
 
     @Override
-    public List<ChartDisplayerParameterInfo> getChartDisplayerInfo(String type, String client)
+    public List<ChartDisplayerParameterInfo> getChartDisplayerInfo(String type, String client, String macro)
         throws XWikiRestException
     {
         try {
+            List<String> prefixes = getTranslationPrefixes(client, macro);
             List<ChartDisplayerParameterInfo> parameterInfos = new ArrayList<>();
             ChartTypeDisplayer chartDisplayer = componentManager.getInstance(ChartTypeDisplayer.class, type);
 
@@ -86,11 +88,11 @@ public class DefaultChartDisplayerResource extends XWikiResource implements Char
                 parameterInfo.setId(parameter.getKey());
                 List<String> values = chartDisplayer.getParameterTypeValues().get(parameter.getKey());
                 parameterInfo.setValues(values);
-                parameterInfo.setValueLabels(getValueLabels(parameter.getKey(), values, client));
+                parameterInfo.setValueLabels(getValueLabels(parameter.getKey(), values, prefixes));
                 parameterInfo.setMultiple(parameter.getValue() instanceof Collection);
                 String labelKey = String.format(TRANSLATION_KEY_FORMAT, type, parameter.getKey());
-                parameterInfo.setLabel(translate(labelKey, client));
-                parameterInfo.setDescription(translate(labelKey + ".description", client));
+                parameterInfo.setLabel(translate(labelKey, prefixes));
+                parameterInfo.setDescription(translate(labelKey + ".description", prefixes));
 
                 parameterInfos.add(parameterInfo);
             }
@@ -100,27 +102,43 @@ public class DefaultChartDisplayerResource extends XWikiResource implements Char
         }
     }
 
-    private Map<String, String> getValueLabels(String parameter, List<String> values, String client)
+    private Map<String, String> getValueLabels(String parameter, List<String> values, List<String> prefixes)
     {
         if (values == null) {
             return null;
         }
         Map<String, String> valueLabels = new LinkedHashMap<>();
         for (String value : values) {
-            String label = translate(String.format(VALUE_TRANSLATION_KEY_FORMAT, parameter, value), client);
+            String label = translate(String.format(VALUE_TRANSLATION_KEY_FORMAT, parameter, value), prefixes);
             valueLabels.put(value, label != null ? label : value);
         }
         return valueLabels;
     }
 
-    private String translate(String key, String client)
+    /**
+     * @return the prefixes of the translation keys, from the most specific one: the texts of the macro worded by the
+     *     client, the texts of the client, the generic texts of the macro and the generic texts
+     */
+    private List<String> getTranslationPrefixes(String client, String macro)
     {
-        if (StringUtils.isNotEmpty(client)) {
-            String translation = l10n.getTranslationPlain(client + '.' + key);
+        List<String> prefixes = new ArrayList<>();
+        for (String prefix : StringUtils.isEmpty(client) ? List.of(GENERIC_PREFIX) : List.of(client, GENERIC_PREFIX)) {
+            if (StringUtils.isNotEmpty(macro)) {
+                prefixes.add(prefix + '.' + macro);
+            }
+            prefixes.add(prefix);
+        }
+        return prefixes;
+    }
+
+    private String translate(String key, List<String> prefixes)
+    {
+        for (String prefix : prefixes) {
+            String translation = l10n.getTranslationPlain(prefix + '.' + key);
             if (translation != null) {
                 return translation;
             }
         }
-        return l10n.getTranslationPlain(GENERIC_PREFIX + '.' + key);
+        return null;
     }
 }
