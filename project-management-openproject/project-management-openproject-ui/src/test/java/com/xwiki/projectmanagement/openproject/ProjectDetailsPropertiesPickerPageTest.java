@@ -77,6 +77,9 @@ class ProjectDetailsPropertiesPickerPageTest extends PageTest
         Element valueInput = result.selectFirst("input[type=hidden][name=properties]");
         assertEquals("NAME,STATUS", valueInput.val(), result.html());
         assertEquals("properties-id", valueInput.id());
+        // The macro editor renders the template with the default value of the parameter, which the script compares
+        // with the selected properties to keep it out of the macro.
+        assertEquals("NAME,STATUS", valueInput.attr("data-default-value"));
         assertEquals(1, result.select("[name=properties]").size());
         Element picker = result.selectFirst("select.proj-manag-property-picker");
         assertFalse(picker.hasAttr("name"));

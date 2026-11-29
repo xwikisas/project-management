@@ -130,9 +130,16 @@ export function displayChartOptions(chartOptions, chartType = "line", value = ""
     currentWiki: "xwiki",
     widgets: { Notification: createNotificationClass(notifications) },
   };
-  const define = () => {};
+  // The modules defined by the scripts, whose factory takes no dependency, then jQuery and the translations.
+  const modules = { jquery };
+  const define = (name, dependencies, factory) => {
+    if (typeof factory === "function") {
+      modules[name] = factory();
+    }
+  };
   const l10n = { get: (key) => key };
-  const require = (dependencies, onLoad) => onLoad(jquery, l10n);
+  const require = (dependencies, onLoad) => onLoad(...dependencies.map((dependency) =>
+    dependency.startsWith("xwiki-l10n!") ? l10n : modules[dependency]));
   loadAmdModule("macro/macroEditorLayout.js").hideEnhancedFields(jquery(".macro-editor"));
   for (const script of ["propertyParameter.js", "chartTypeParams.js"]) {
     new Function("define", "require", "XWiki",
