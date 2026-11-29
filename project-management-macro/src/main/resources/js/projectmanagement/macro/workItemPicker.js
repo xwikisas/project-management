@@ -44,6 +44,9 @@ define('projectmanagement.workItemPicker.messages', {
 define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement.workItemPicker.messages',
     'xwiki-selectize'], function ($, workItemList, l10n) {
   const CLASS = 'pm-workitem-picker';
+  // The height (in pixels) under which the list of the suggestions opens above the field when there's more room there:
+  // about two suggested work items with their project.
+  const MIN_SUGGESTIONS_HEIGHT = 100;
 
   let createDOM = function (message, labelId) {
     let root = $('<div></div>').addClass(CLASS);
@@ -310,6 +313,44 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
     let field = $(selectize.$control_input || selectize.control_input);
     ['aria-labelledby', 'aria-describedby'].filter(name => input.attr(name))
       .forEach(name => field.attr(name, input.attr(name)));
+
+    // The suggestions, displayed in the page body under the field, don't cover the buttons of the dialog holding the
+    // picker (e.g. Cancel and Submit, in the footer of the macro dialog), which would pick a suggestion instead of
+    // being clicked: their list is given at most the height left between the field and the bottom of the body of the
+    // dialog (or of the window), and opens above the field when there's too little room below it and more above it.
+    // They're fitted each time the suggest widget positions them: when they open and when the window scrolls or is
+    // resized, in Selectize (XWiki 15.10) and in Tom Select (XWiki 18.x), and when the field moves (see below).
+    let fitSuggestions = function () {
+      let dropdown = $(selectize.$dropdown || selectize.dropdown);
+      let content = $(selectize.$dropdown_content || selectize.dropdown_content);
+      content.css('max-height', '');
+      dropdown.css('transform', '');
+      // The height of the list given by the styles of the suggest widget, if any.
+      let maxHeight = parseFloat(content.css('max-height')) || Infinity;
+      let dialogBody = root.closest('.modal-body')[0];
+      let bounds = dialogBody ? dialogBody.getBoundingClientRect() : {top: 0, bottom: window.innerHeight};
+      let field = $(selectize.$control || selectize.control)[0].getBoundingClientRect();
+      // The space taken by the suggestions around their list: their margin, borders and paddings.
+      let margin = parseFloat(dropdown.css('margin-top')) || 0;
+      let frame = margin + Math.max((dropdown.outerHeight() || 0) - (content.outerHeight() || 0), 0);
+      let below = Math.min(bounds.bottom, window.innerHeight) - field.bottom - frame;
+      let above = field.top - Math.max(bounds.top, 0) - frame;
+      let up = below < Math.min(maxHeight, MIN_SUGGESTIONS_HEIGHT) && above > below;
+      if (up) {
+        // Moved up by their own height, which follows the suggestions found, and by the height of the field.
+        dropdown.css('transform', `translateY(calc(-100% - ${field.height + 2 * margin}px))`);
+      }
+      let room = Math.max(up ? above : below, 0);
+      if (room < maxHeight) {
+        content.css('max-height', room + 'px');
+      }
+    };
+    let positionDropdown = selectize.positionDropdown;
+    selectize.positionDropdown = function (...args) {
+      let result = positionDropdown.apply(this, args);
+      fitSuggestions();
+      return result;
+    };
 
     // The suggestions are displayed in the page body, under the field, where the suggest widget placed them when they
     // opened: they're moved with the field when the client displays a message above it, or removes it.
