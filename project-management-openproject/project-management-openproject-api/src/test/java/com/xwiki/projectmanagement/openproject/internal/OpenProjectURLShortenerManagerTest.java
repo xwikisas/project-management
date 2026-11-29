@@ -40,6 +40,7 @@ import org.xwiki.test.junit5.mockito.MockComponent;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.doc.XWikiDocument;
+import com.xpn.xwiki.store.XWikiStoreInterface;
 import com.xpn.xwiki.test.MockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
@@ -50,7 +51,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -163,10 +167,44 @@ class OpenProjectURLShortenerManagerTest
         // The document cache still holds a version saved before the id was added.
         XWikiDocument latestVersion = new XWikiDocument(PAGE);
         latestVersion.newXObject(URL_SHORTENER_CLASS, this.oldcore.getXWikiContext()).setStringValue(PAGE_ID, "saved");
-        when(this.oldcore.getMockStore().loadXWikiDoc(any(XWikiDocument.class), any(XWikiContext.class)))
-            .thenReturn(latestVersion);
+        XWikiStoreInterface databaseStore = mock(XWikiStoreInterface.class);
+        when(databaseStore.loadXWikiDoc(any(XWikiDocument.class), any(XWikiContext.class))).thenReturn(latestVersion);
+        doReturn(databaseStore).when(this.oldcore.getSpyXWiki()).getNotCacheStore();
 
         assertEquals("saved", this.manager.createShortenedURL(PAGE));
+        verify(this.defaultManager, never()).createShortenedURL(any());
+    }
+
+    @Test
+    void createShortenedURLReturnsTheIdOfTheCachedDocumentWithoutWaitingForTheLock() throws Exception
+    {
+        savePage();
+        addId("cached");
+        clearInvocations(this.oldcore.getSpyXWiki());
+        // Another request modifies the page meanwhile.
+        DocumentModificationLock lock = this.oldcore.getMocker().getInstance(DocumentModificationLock.class);
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch canUnlock = new CountDownLatch(1);
+        this.executor.submit(() -> {
+            lock.lock(PAGE);
+            try {
+                locked.countDown();
+                canUnlock.await(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            } finally {
+                lock.unlock(PAGE);
+            }
+            return null;
+        });
+        assertTrue(locked.await(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+
+        try {
+            Future<String> id = this.executor.submit(() -> this.manager.createShortenedURL(PAGE));
+            assertEquals("cached", id.get(500, TimeUnit.MILLISECONDS));
+        } finally {
+            canUnlock.countDown();
+        }
+        // The latest version of the page isn't loaded from the database.
+        verify(this.oldcore.getSpyXWiki(), never()).getNotCacheStore();
         verify(this.defaultManager, never()).createShortenedURL(any());
     }
 }

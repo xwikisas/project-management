@@ -23,23 +23,26 @@ import java.util.Arrays;
 
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.inject.Provider;
 import javax.inject.Singleton;
 
 import org.xwiki.component.annotation.Component;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 
+import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
+import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xwiki.urlshortener.URLShortenerException;
 import com.xwiki.urlshortener.URLShortenerManager;
 
 /**
  * The {@link URLShortenerManager} used by the REST resources to attach unique ids to the pages and find the pages from
- * their ids. It relies on the default one, from the URL Shortener application, but creates the ids while holding the
- * {@link DocumentModificationLock} of the page, from its latest saved version: two concurrent requests for a page
- * without id would otherwise both add an id to it, the second save replacing the id returned by the first one, which
- * then identifies no page.
+ * their ids. It relies on the default one, from the URL Shortener application, but when the page has no id it holds the
+ * {@link DocumentModificationLock} of the page and checks its latest saved version before asking for a new id: two
+ * concurrent requests for a page without id would otherwise both add an id to it, the second save replacing the id
+ * returned by the first one, which then identifies no page.
  *
  * @version $Id$
  * @since 1.5.1
@@ -65,24 +68,38 @@ public class OpenProjectURLShortenerManager implements URLShortenerManager
     @Inject
     private DocumentModificationLock documentModificationLock;
 
+    @Inject
+    private Provider<XWikiContext> contextProvider;
+
     @Override
     public String createShortenedURL(DocumentReference documentReference) throws URLShortenerException
     {
-        this.documentModificationLock.lock(documentReference);
         try {
-            // The document cache can still hold a version saved before the id was added by another request.
-            BaseObject idObject =
-                this.documentModificationLock.loadLatestDocument(documentReference).getXObject(URL_SHORTENER_CLASS);
-            if (idObject != null) {
-                return idObject.getStringValue(PAGE_ID);
+            // The id of a page never changes once added (the extension doesn't regenerate them), so the id of the
+            // cached document can be returned without waiting for the lock.
+            XWikiContext context = this.contextProvider.get();
+            String id = getId(context.getWiki().getDocument(documentReference, context));
+            if (id != null) {
+                return id;
             }
-            return this.urlShortenerManager.createShortenedURL(documentReference);
+            this.documentModificationLock.lock(documentReference);
+            try {
+                // The document cache can still hold a version saved before the id was added by another request.
+                id = getId(this.documentModificationLock.loadLatestDocument(documentReference));
+                return id != null ? id : this.urlShortenerManager.createShortenedURL(documentReference);
+            } finally {
+                this.documentModificationLock.unlock(documentReference);
+            }
         } catch (XWikiException e) {
             throw new URLShortenerException(String.format("Failed to load the document [%s].", documentReference),
                 e);
-        } finally {
-            this.documentModificationLock.unlock(documentReference);
         }
+    }
+
+    private static String getId(XWikiDocument document)
+    {
+        BaseObject idObject = document.getXObject(URL_SHORTENER_CLASS);
+        return idObject != null ? idObject.getStringValue(PAGE_ID) : null;
     }
 
     @Override
