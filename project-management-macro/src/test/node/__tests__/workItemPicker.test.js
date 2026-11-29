@@ -278,6 +278,68 @@ describe("the work item picker", () => {
     expect(getPickedLabels(selectize)).toEqual(["AC-8 Calendar sync"]);
   });
 
+  it("looks up once a typed id picked with Enter before its search is sent", async () => {
+    const { picker, selectize } = mount();
+    // OpenProject answers after a second.
+    answer = (url) => new Promise((resolve) => setTimeout(resolve, 1000)).then(() => search(url));
+
+    // The id is looked up once picked, then by the search, sent once the user stops typing, while the lookup loads.
+    await typeAndEnter(selectize, "164");
+
+    expect(requests.filter((url) => url.includes("/workitems/164?"))).toHaveLength(1);
+    expect(picker.getIds()).toEqual(["AC-8"]);
+    expect(getPickedLabels(selectize)).toEqual(["AC-8 Calendar sync"]);
+  });
+
+  it("looks up once a typed id picked with Enter while its search loads", async () => {
+    const { picker, selectize } = mount();
+    answer = (url) => new Promise((resolve) => setTimeout(resolve, 1000)).then(() => search(url));
+    const input = selectize.control_input;
+    input.value = "164";
+    input.dispatchEvent(new Event("input"));
+    // The search is sent once the user stops typing.
+    await vi.advanceTimersByTimeAsync(900);
+    expect(requests.filter((url) => url.includes("/workitems/164?"))).toHaveLength(1);
+
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 13, bubbles: true }));
+    await vi.runAllTimersAsync();
+
+    expect(requests.filter((url) => url.includes("/workitems/164?"))).toHaveLength(1);
+    expect(picker.getIds()).toEqual(["AC-8"]);
+    expect(getPickedLabels(selectize)).toEqual(["AC-8 Calendar sync"]);
+  });
+
+  it("looks up again a work item picked once its previous lookup answered", async () => {
+    const { picker, selectize } = mount();
+    await typeAndEnter(selectize, "164");
+    selectize.removeItem("AC-8");
+    requests = [];
+
+    picker.setIds(["164"]);
+    await vi.runAllTimersAsync();
+
+    expect(requests).toEqual(["/xwiki/rest/wikis/xwiki/projectmanagement/openproject/workitems/164"
+      + "?instance=OpenProject"]);
+  });
+
+  it("looks up again a work item whose lookup failed", async () => {
+    const { picker, selectize } = mount();
+    // OpenProject doesn't answer, or the user isn't authenticated to it yet.
+    answer = () => Promise.reject({ status: 500 });
+    picker.setIds(["164"]);
+    await vi.runAllTimersAsync();
+    expect(selectize.options["164"].state).toBe("notRetrieved");
+
+    answer = search;
+    requests = [];
+    picker.refresh();
+    await vi.runAllTimersAsync();
+
+    expect(requests).toEqual(["/xwiki/rest/wikis/xwiki/projectmanagement/openproject/workitems/164"
+      + "?instance=OpenProject"]);
+    expect(getPickedLabels(selectize)).toEqual(["AC-8 Calendar sync"]);
+  });
+
   it("doesn't open and close its suggestions in a loop while a search loads after a pick", async () => {
     const { selectize } = mount();
     connection = "OpenProject QA";

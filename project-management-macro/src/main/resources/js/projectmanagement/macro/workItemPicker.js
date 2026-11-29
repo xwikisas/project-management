@@ -203,6 +203,18 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
     // Incremented when the parameters of the URLs change (e.g. the connection): the answers of the searches and of the
     // lookups sent before are ignored.
     let requestParameters = 0;
+    // The lookups of work items under way, by URL: a work item picked while the search of its typed id or key looks it
+    // up (or searched while it's looked up once picked, e.g. typed and picked with Enter) is requested once.
+    let lookups = new Map();
+    let lookUp = function (url) {
+      if (!lookups.has(url)) {
+        let lookup = Promise.resolve($.getJSON(url));
+        let forget = () => lookups.delete(url);
+        lookup.then(forget, forget);
+        lookups.set(url, lookup);
+      }
+      return lookups.get(url);
+    };
     input.xwikiSelectize({
       // A typed id (e.g. 236 or PROJ-42) is picked as typed, and replaced by the key of its work item, if it has one,
       // once the work item is found (e.g. AC-1 for 157 or ac-1), or kept as typed when it can't be. A key typed in
@@ -265,7 +277,7 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
         let failed = false;
         // A failed request finds nothing, so that the loading ends: otherwise the picker stays in its loading state
         // and makes no more request.
-        let get = url => Promise.resolve($.getJSON(url)).then(data => {
+        let get = request => request.then(data => {
           if (current()) {
             report();
           }
@@ -279,8 +291,9 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
         });
         // The search of the summaries doesn't match the ids: the work item whose id or key is typed is looked up too.
         let lookup = workItemList.isIdOrKey(typed) && typeof settings.itemUrl === 'function'
-          ? get(settings.itemUrl(typed)) : Promise.resolve();
-        Promise.all([lookup, get(settings.searchUrl(typed))]).then(function ([found, results]) {
+          ? get(lookUp(settings.itemUrl(typed))) : Promise.resolve();
+        let search = get(Promise.resolve($.getJSON(settings.searchUrl(typed))));
+        Promise.all([lookup, search]).then(function ([found, results]) {
           if (!current()) {
             callback();
             return;
@@ -409,7 +422,7 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
       // The work item is looked up again once the parameters change: the answer of this lookup is then ignored, so
       // that the work item isn't shown as found on the previous connection.
       let sentParameters = requestParameters;
-      $.getJSON(settings.itemUrl(id)).then(function (item) {
+      lookUp(settings.itemUrl(id)).then(function (item) {
         if (sentParameters === requestParameters) {
           show(item);
           report();
