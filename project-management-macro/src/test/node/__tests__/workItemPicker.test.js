@@ -397,6 +397,98 @@ describe("the work item picker", () => {
     expect(selectize.dropdown.style.top).toBe("0px");
   });
 
+  describe("in a dialog", () => {
+    // Displays the picker in the body of a dialog spanning the given part of the window (from its top), and its field
+    // at the given position, 30px high.
+    function placeField(element, selectize, fieldTop, dialogBody) {
+      if (dialogBody) {
+        $(element).wrap('<div class="modal-body"></div>');
+        element.parentElement.getBoundingClientRect = () => ({ ...dialogBody, left: 0, width: 400,
+          height: dialogBody.bottom - dialogBody.top });
+      }
+      selectize.control.getBoundingClientRect = () => ({ top: fieldTop, bottom: fieldTop + 30, height: 30, left: 10,
+        width: 300 });
+    }
+
+    it("limits its suggestions to the room left under its field in the dialog", async () => {
+      const { element, selectize } = mount();
+      // The footer of the dialog, with its buttons, is under its body, at 400px.
+      placeField(element, selectize, 200, { top: 50, bottom: 400 });
+      connection = "OpenProject QA";
+
+      await type(selectize, "Alpha");
+
+      expect(selectize.isOpen).toBe(true);
+      expect(selectize.dropdown_content.style.maxHeight).toBe("170px");
+      expect(selectize.dropdown.style.transform).toBe("");
+    });
+
+    it("opens its suggestions above its field when there's too little room under it", async () => {
+      const { element, selectize } = mount();
+      placeField(element, selectize, 330, { top: 50, bottom: 400 });
+      connection = "OpenProject QA";
+
+      await type(selectize, "Alpha");
+
+      expect(selectize.dropdown.style.transform).toBe("translateY(calc(-100% - 30px))");
+      expect(selectize.dropdown_content.style.maxHeight).toBe("280px");
+    });
+
+    it("keeps the height of its suggestions when there's enough room under its field", async () => {
+      document.head.innerHTML = "<style>.ts-dropdown-content { max-height: 200px; }</style>";
+      try {
+        const { element, selectize } = mount();
+        placeField(element, selectize, 100, { top: 50, bottom: 400 });
+        connection = "OpenProject QA";
+
+        await type(selectize, "Alpha");
+
+        expect(selectize.dropdown_content.style.maxHeight).toBe("");
+        expect(getComputedStyle(selectize.dropdown_content).maxHeight).toBe("200px");
+        expect(selectize.dropdown.style.transform).toBe("");
+      } finally {
+        document.head.innerHTML = "";
+      }
+    });
+
+    it("fits its suggestions again when the dialog scrolls, while they're open", async () => {
+      const { element, selectize } = mount();
+      placeField(element, selectize, 200, { top: 50, bottom: 400 });
+      // The dialog scrolls, not the window (Bootstrap modal).
+      $(element.parentElement).wrap('<div class="modal"></div>');
+      const modal = element.closest(".modal");
+      connection = "OpenProject QA";
+      await type(selectize, "Alpha");
+      expect(selectize.dropdown_content.style.maxHeight).toBe("170px");
+
+      // The scroll events don't bubble.
+      placeField(element, selectize, 250);
+      modal.dispatchEvent(new Event("scroll"));
+      expect(selectize.dropdown_content.style.maxHeight).toBe("120px");
+      expect(selectize.dropdown.style.top).toBe("250px");
+
+      // Scrolling the list of the suggestions doesn't move the field.
+      placeField(element, selectize, 300);
+      selectize.dropdown_content.dispatchEvent(new Event("scroll"));
+      expect(selectize.dropdown_content.style.maxHeight).toBe("120px");
+
+      selectize.close();
+      modal.dispatchEvent(new Event("scroll"));
+      expect(selectize.dropdown_content.style.maxHeight).toBe("120px");
+    });
+
+    it("limits its suggestions to the window outside of a dialog", async () => {
+      const { element, selectize } = mount();
+      placeField(element, selectize, window.innerHeight - 130);
+      connection = "OpenProject QA";
+
+      await type(selectize, "Alpha");
+
+      expect(selectize.dropdown_content.style.maxHeight).toBe("100px");
+      expect(selectize.dropdown.style.transform).toBe("");
+    });
+  });
+
   it("is named by its label and described by the search hint", () => {
     const { selectize } = mount({ labelId: "pm-picker-label" });
 
