@@ -61,6 +61,7 @@ import com.xpn.xwiki.api.Document;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
 import com.xwiki.projectmanagement.openproject.internal.AdminAuthorChecker;
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.projectmanagement.openproject.internal.rest.RestErrorResponses;
 import com.xwiki.projectmanagement.openproject.rest.document.OpenProjectSpaceResource;
 import com.xwiki.projectmanagement.relations.store.ProjectManagementRelation;
@@ -92,6 +93,7 @@ public class DefaultOpenProjectSpaceResource extends XWikiResource implements Op
     protected ModelBridge modelBridge;
 
     @Inject
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     @Inject

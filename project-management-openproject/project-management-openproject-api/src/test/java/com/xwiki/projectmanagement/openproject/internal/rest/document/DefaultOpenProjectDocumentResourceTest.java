@@ -21,6 +21,7 @@ package com.xwiki.projectmanagement.openproject.internal.rest.document;
 
 import java.util.List;
 
+import javax.inject.Named;
 import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
@@ -45,6 +46,7 @@ import com.xpn.xwiki.test.MockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 import com.xpn.xwiki.test.reference.ReferenceComponentList;
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.urlshortener.URLShortenerManager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -84,6 +86,7 @@ class DefaultOpenProjectDocumentResourceTest
     private DefaultOpenProjectDocumentResource resource;
 
     @MockComponent
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     // The conversion between the REST page and the wiki page is not part of the contract of this resource.

@@ -45,6 +45,7 @@ import org.xwiki.rest.resources.objects.ObjectResource;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Document;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.projectmanagement.openproject.internal.rest.RestErrorResponses;
 import com.xwiki.projectmanagement.openproject.model.WorkPackageLink;
 import com.xwiki.projectmanagement.openproject.rest.document.OpenProjectLinkObjectsResource;
@@ -67,6 +68,7 @@ public class DefaultOpenProjectLinkObjectsResource extends BaseObjectsResource i
     private static final String OPENPROJECT = "openproject";
 
     @Inject
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     @Inject

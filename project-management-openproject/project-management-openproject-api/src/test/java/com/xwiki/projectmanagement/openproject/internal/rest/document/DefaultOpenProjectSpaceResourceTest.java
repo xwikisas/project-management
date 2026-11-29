@@ -70,6 +70,7 @@ import com.xpn.xwiki.objects.BaseObject;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConfiguration;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 import com.xwiki.projectmanagement.openproject.internal.AdminAuthorChecker;
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.projectmanagement.relations.store.ProjectManagementRelation;
 import com.xwiki.urlshortener.URLShortenerManager;
 
@@ -147,6 +148,7 @@ class DefaultOpenProjectSpaceResourceTest
     private ModelFactory modelFactory;
 
     @MockComponent
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     @MockComponent

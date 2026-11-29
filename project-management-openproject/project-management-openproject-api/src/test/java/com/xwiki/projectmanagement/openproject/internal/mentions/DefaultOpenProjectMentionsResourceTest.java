@@ -19,6 +19,7 @@
  */
 package com.xwiki.projectmanagement.openproject.internal.mentions;
 
+import javax.inject.Named;
 import javax.ws.rs.WebApplicationException;
 
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
 import org.xwiki.test.junit5.mockito.MockComponent;
 
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.urlshortener.URLShortenerException;
 import com.xwiki.urlshortener.URLShortenerManager;
 
@@ -52,6 +54,7 @@ class DefaultOpenProjectMentionsResourceTest
     private DefaultOpenProjectMentionsResource resource;
 
     @MockComponent
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     @RegisterExtension

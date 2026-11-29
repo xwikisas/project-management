@@ -22,6 +22,7 @@ package com.xwiki.projectmanagement.openproject.internal.rest.document;
 import java.net.URI;
 import java.util.List;
 
+import javax.inject.Named;
 import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.core.Response;
 import javax.ws.rs.core.UriInfo;
@@ -56,6 +57,7 @@ import com.xpn.xwiki.test.reference.ReferenceComponentList;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConfiguration;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 import com.xwiki.projectmanagement.openproject.model.WorkPackageLink;
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.projectmanagement.relations.store.ProjectManagementRelation;
 import com.xwiki.urlshortener.URLShortenerException;
 import com.xwiki.urlshortener.URLShortenerManager;
@@ -93,6 +95,7 @@ class DefaultOpenProjectLinkObjectsResourceTest
     private DefaultOpenProjectLinkObjectsResource resource;
 
     @MockComponent
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     @MockComponent

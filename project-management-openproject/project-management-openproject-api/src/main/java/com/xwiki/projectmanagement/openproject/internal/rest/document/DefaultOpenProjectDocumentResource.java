@@ -50,6 +50,7 @@ import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Document;
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.projectmanagement.openproject.internal.rest.RestErrorResponses;
 import com.xwiki.projectmanagement.openproject.rest.document.OpenProjectDocumentResource;
 import com.xwiki.urlshortener.URLShortenerException;
@@ -74,6 +75,7 @@ public class DefaultOpenProjectDocumentResource extends ModifiablePageResource
     private DocumentReferenceResolver<String> resolver;
 
     @Inject
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     @Inject

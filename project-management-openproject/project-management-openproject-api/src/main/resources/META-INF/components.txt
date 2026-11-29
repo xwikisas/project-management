@@ -39,3 +39,4 @@ com.xwiki.projectmanagement.openproject.internal.service.HandleConnectionsServic
 com.xwiki.projectmanagement.openproject.internal.rest.document.DefaultOpenProjectDocumentResource
 com.xwiki.projectmanagement.openproject.internal.rest.document.DefaultOpenProjectSpaceResource
 com.xwiki.projectmanagement.openproject.internal.rest.document.InstanceConnectionResolver
+com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager

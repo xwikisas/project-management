@@ -44,6 +44,7 @@ import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Document;
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.projectmanagement.openproject.internal.rest.BaseOpenProjectWikiSearchResource;
 import com.xwiki.projectmanagement.openproject.internal.rest.RestErrorResponses;
 import com.xwiki.projectmanagement.openproject.rest.mentions.OpenProjectMentionResource;
@@ -62,6 +63,7 @@ public class DefaultOpenProjectMentionsResource extends BaseOpenProjectWikiSearc
     implements OpenProjectMentionResource
 {
     @Inject
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     @Inject
