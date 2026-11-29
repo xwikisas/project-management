@@ -34,6 +34,9 @@ describe("propertyParameter", () => {
       [["STATUS", "NAME", "DESCRIPTION"], "NAME,DESCRIPTION,STATUS", ""],
       [["NAME", "STATUS"], "NAME,DESCRIPTION,STATUS", "NAME,STATUS"],
       [["NAME", "DESCRIPTION", "STATUS", "ID"], "NAME,DESCRIPTION,STATUS", "NAME,DESCRIPTION,STATUS,ID"],
+      // Compared as sets: a value written twice doesn't stand for another default value.
+      [["NAME", "NAME", "STATUS"], "NAME,DESCRIPTION,STATUS", "NAME,NAME,STATUS"],
+      [["NAME", "DESCRIPTION", "STATUS", "NAME"], "NAME,DESCRIPTION,STATUS", ""],
       // No value: an empty list, which the macro editor writes.
       [[], "NAME,DESCRIPTION,STATUS", " "],
       // No default value.
@@ -107,6 +110,32 @@ describe("propertyParameter", () => {
 
       expect(picker.val()).toEqual(["ID", "STATUS"]);
       expect(valueInput.val()).toBe("id,STATUS");
+    });
+
+    it("writes no parameter for the default properties written in another case", () => {
+      display("name,description,status");
+
+      expect(picker.val()).toEqual(["NAME", "DESCRIPTION", "STATUS"]);
+      expect(valueInput.val()).toBe("");
+    });
+
+    it("keeps the properties of the macro holding a property twice", () => {
+      display("NAME,name,STATUS");
+
+      expect(picker.val()).toEqual(["NAME", "STATUS"]);
+      expect(valueInput.val()).toBe("NAME,name,STATUS");
+    });
+
+    it("writes the selected values of a picker with an empty default value", () => {
+      display("NAME", "");
+
+      expect(picker.val()).toEqual(["NAME"]);
+      expect(valueInput.val()).toBe("NAME");
+
+      // No property: the default value.
+      select();
+
+      expect(valueInput.val()).toBe("");
     });
 
     it("selects the default properties when the input is empty", () => {

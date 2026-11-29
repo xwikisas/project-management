@@ -47,8 +47,10 @@ define('projectmanagement-property-parameter', [], function () {
     if (defaultValue === undefined) {
       return values.join(',');
     }
-    let defaultValues = split(defaultValue);
-    if (values.length === defaultValues.length && values.every(value => defaultValues.includes(value))) {
+    // Compared as sets: a value written twice (e.g. NAME,name,STATUS) doesn't stand for another default value.
+    let uniqueValues = new Set(values);
+    let defaultValues = new Set(split(defaultValue));
+    if (uniqueValues.size === defaultValues.size && [...uniqueValues].every(value => defaultValues.has(value))) {
       return '';
     }
     return values.length > 0 ? values.join(',') : ' ';
