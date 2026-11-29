@@ -389,6 +389,32 @@ describe("the work item picker", () => {
       }
     });
 
+    it("fits its suggestions again when the dialog scrolls, while they're open", async () => {
+      const { element, selectize } = mount();
+      placeField(element, selectize, 200, { top: 50, bottom: 400 });
+      // The dialog scrolls, not the window (Bootstrap modal).
+      $(element.parentElement).wrap('<div class="modal"></div>');
+      const modal = element.closest(".modal");
+      connection = "OpenProject QA";
+      await type(selectize, "Alpha");
+      expect(selectize.dropdown_content.style.maxHeight).toBe("170px");
+
+      // The scroll events don't bubble.
+      placeField(element, selectize, 250);
+      modal.dispatchEvent(new Event("scroll"));
+      expect(selectize.dropdown_content.style.maxHeight).toBe("120px");
+      expect(selectize.dropdown.style.top).toBe("250px");
+
+      // Scrolling the list of the suggestions doesn't move the field.
+      placeField(element, selectize, 300);
+      selectize.dropdown_content.dispatchEvent(new Event("scroll"));
+      expect(selectize.dropdown_content.style.maxHeight).toBe("120px");
+
+      selectize.close();
+      modal.dispatchEvent(new Event("scroll"));
+      expect(selectize.dropdown_content.style.maxHeight).toBe("120px");
+    });
+
     it("limits its suggestions to the window outside of a dialog", async () => {
       const { element, selectize } = mount();
       placeField(element, selectize, window.innerHeight - 130);

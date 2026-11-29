@@ -319,7 +319,8 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
     // being clicked: their list is given at most the height left between the field and the bottom of the body of the
     // dialog (or of the window), and opens above the field when there's too little room below it and more above it.
     // They're fitted each time the suggest widget positions them: when they open and when the window scrolls or is
-    // resized, in Selectize (XWiki 15.10) and in Tom Select (XWiki 18.x), and when the field moves (see below).
+    // resized, in Selectize (XWiki 15.10) and in Tom Select (XWiki 18.x), and when the field moves or the dialog
+    // scrolls (see below).
     let fitSuggestions = function () {
       let dropdown = $(selectize.$dropdown || selectize.dropdown);
       let content = $(selectize.$dropdown_content || selectize.dropdown_content);
@@ -351,6 +352,24 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
       fitSuggestions();
       return result;
     };
+
+    // The suggest widgets only position the suggestions again when the window scrolls, but the field also moves when
+    // an element holding it scrolls, e.g. the macro dialog (Bootstrap scrolls the modal, not the window): the scroll
+    // events, which don't bubble, are caught while the suggestions are open. The scrolls of the list of the
+    // suggestions, which doesn't hold the field, are ignored.
+    let onScroll = function (event) {
+      if (selectize.isOpen && (event.target === document || $.contains(event.target, root[0]))) {
+        selectize.positionDropdown();
+      }
+    };
+    let stopFollowingScrolls = () => document.removeEventListener('scroll', onScroll, true);
+    selectize.on('dropdown_open', function () {
+      // Unless the suggestions were closed as soon as opened.
+      if (selectize.isOpen) {
+        document.addEventListener('scroll', onScroll, true);
+      }
+    });
+    selectize.on('dropdown_close', stopFollowingScrolls);
 
     // The suggestions are displayed in the page body, under the field, where the suggest widget placed them when they
     // opened: they're moved with the field when the client displays a message above it, or removes it.
@@ -539,6 +558,7 @@ define(['jquery', 'projectManagementWorkItemList', 'xwiki-l10n!projectmanagement
       },
       destroy: function () {
         observer.disconnect();
+        stopFollowingScrolls();
         selectize.destroy();
         root.remove();
       }
