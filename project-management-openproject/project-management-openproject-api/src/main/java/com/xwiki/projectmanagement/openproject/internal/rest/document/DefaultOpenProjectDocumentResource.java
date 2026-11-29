@@ -50,6 +50,9 @@ import org.xwiki.wiki.descriptor.WikiDescriptorManager;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.XWikiException;
 import com.xpn.xwiki.api.Document;
+import com.xpn.xwiki.doc.XWikiDocument;
+import com.xwiki.projectmanagement.openproject.internal.DocumentModificationLock;
+import com.xwiki.projectmanagement.openproject.internal.OpenProjectURLShortenerManager;
 import com.xwiki.projectmanagement.openproject.internal.rest.RestErrorResponses;
 import com.xwiki.projectmanagement.openproject.rest.document.OpenProjectDocumentResource;
 import com.xwiki.urlshortener.URLShortenerException;
@@ -74,10 +77,14 @@ public class DefaultOpenProjectDocumentResource extends ModifiablePageResource
     private DocumentReferenceResolver<String> resolver;
 
     @Inject
+    @Named(OpenProjectURLShortenerManager.HINT)
     private URLShortenerManager urlShortenerManager;
 
     @Inject
     private ContextualAuthorizationManager authorizationManager;
+
+    @Inject
+    private DocumentModificationLock documentModificationLock;
 
     @Inject
     private WikiDescriptorManager wikiDescriptorManager;
@@ -265,10 +272,26 @@ public class DefaultOpenProjectDocumentResource extends ModifiablePageResource
     private Response putPageAndReturn(DocumentReference docRef, Page page, Boolean minorRevision, Boolean create)
         throws XWikiRestException, XWikiException
     {
+        // Hold the lock of the page until its id is attached: a concurrent request could otherwise add an id to the
+        // page between the moment it is loaded and the moment it is saved, and this save would remove that id.
+        this.documentModificationLock.lock(docRef);
+        try {
+            // Fails if the current user can't view the page.
+            getDocumentInfo(docRef.getWikiReference().getName(), getRestSpaces(docRef), docRef.getName(), null, null,
+                false, false);
+            // The document cache can still hold a version saved before the id was added by another request.
+            XWikiDocument latestDocument = this.documentModificationLock.loadLatestDocument(docRef);
+            DocumentInfo documentInfo =
+                new DocumentInfo(new Document(latestDocument, getXWikiContext()), latestDocument.isNew());
+            return putPageAndAttachId(docRef, documentInfo, page, minorRevision, create);
+        } finally {
+            this.documentModificationLock.unlock(docRef);
+        }
+    }
 
-        String spaces = getRestSpaces(docRef);
-        DocumentInfo documentInfo =
-            getDocumentInfo(docRef.getWikiReference().getName(), spaces, docRef.getName(), null, null, false, false);
+    private Response putPageAndAttachId(DocumentReference docRef, DocumentInfo documentInfo, Page page,
+        Boolean minorRevision, Boolean create) throws XWikiException
+    {
         if (create && !documentInfo.getDocument().isNew()) {
             throw new WebApplicationException(Response.status(Response.Status.CONFLICT).build());
         }
