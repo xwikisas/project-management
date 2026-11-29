@@ -17,37 +17,92 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-require(['jquery'], function ($) {
-  // A picker whose value is held by a hidden input (the picker itself having no name, see
-  // openprojectprojectdetailsproperty/edit.vm) is initialized from that input, which the macro editor fills with the
-  // parameter value, and updates it when the selection changes.
-  // This works around the macro editor of XWiki versions older than 17.10 (see edit.vm): remove it when the minimal
-  // supported XWiki version is 17.10 or later.
+/**
+ * Keeps a picker whose value is held by a hidden input (the picker itself having no name, see
+ * openprojectprojectdetailsproperty/edit.vm) in sync with that input, which the macro editor fills with the value of
+ * the parameter, or with its default value. When the input has a default value (its data-default-value attribute), the
+ * values equal to it are written as an empty value, which the macro editor doesn't write: it can't compare the default
+ * value of a list parameter (a JSON array) with the value of an input.
+ * This works around the macro editor of XWiki versions older than 17.10 (see edit.vm): remove it when the minimal
+ * supported XWiki version is 17.10 or later.
+ */
+define('projectmanagement-property-parameter', [], function () {
+  'use strict';
+
+  /**
+   * @param value a list of values separated by commas, e.g. NAME,STATUS
+   * @return the values, e.g. ['NAME', 'STATUS']
+   */
+  let split = function (value) {
+    return (value || '').split(',').map(item => item.trim()).filter(item => item !== '');
+  };
+
+  /**
+   * @param values the selected values, e.g. ['NAME', 'STATUS']
+   * @param defaultValue the default value of the parameter, e.g. NAME,DESCRIPTION,STATUS, undefined when it has none
+   * @return the value of the parameter, e.g. NAME,STATUS: when the parameter has a default value, an empty string (no
+   *     parameter written) for the default values, in any order, and a space (an empty list) for no value
+   */
+  let toParameter = function (values, defaultValue) {
+    if (defaultValue === undefined) {
+      return values.join(',');
+    }
+    let defaultValues = split(defaultValue);
+    if (values.length === defaultValues.length && values.every(value => defaultValues.includes(value))) {
+      return '';
+    }
+    return values.length > 0 ? values.join(',') : ' ';
+  };
+
+  /**
+   * Select the values held by the hidden input of the picker, and write the selected values back into it when they
+   * change.
+   *
+   * @param picker the select element of the picker, as a jQuery object
+   */
   let syncWithValueInput = function (picker) {
     let valueInput = picker.closest('.proj-manag-property-picker-field').find('input.proj-manag-property-picker-value');
     if (valueInput.length === 0) {
       return;
     }
-    let values = (valueInput.val() || '').split(',').map(value => value.trim()).filter(value => value !== '');
+    let defaultValue = valueInput.attr('data-default-value');
+    let value = valueInput.val() || '';
     // Like the macro editor does for the select inputs: use the value of the option matching each value regardless of
     // the case (the parameter values are case insensitive), and add an option for the values matching none, so that
     // they are kept.
-    values = values.map(value => {
+    let values = split(value === '' && defaultValue !== undefined ? defaultValue : value).map(item => {
       let option = picker.find('option').filter(function () {
-        return $(this).val().toUpperCase() === value.toUpperCase();
+        return this.value.toUpperCase() === item.toUpperCase();
       });
       if (option.length > 0) {
         return option.first().val();
       }
-      $('<option></option>').val(value).text(value).appendTo(picker);
-      return value;
+      let newOption = document.createElement('option');
+      newOption.value = item;
+      newOption.textContent = item;
+      picker.append(newOption);
+      return item;
     });
     picker.val(values);
+    // The macro editor fills the hidden input with the default value when the parameter isn't set: keep the parameter
+    // unset. The other values are kept as they are until the selection changes.
+    if (defaultValue !== undefined && toParameter(values, defaultValue) === '') {
+      valueInput.val('');
+    }
     picker.off('change.valueInput').on('change.valueInput', function () {
       let selected = picker.val() || [];
-      valueInput.val(Array.isArray(selected) ? selected.join(',') : selected);
+      valueInput.val(toParameter(Array.isArray(selected) ? selected : [selected], defaultValue));
     });
   };
+
+  return {
+    toParameter,
+    syncWithValueInput
+  };
+});
+
+require(['jquery', 'projectmanagement-property-parameter'], function ($, propertyParameter) {
+  let syncWithValueInput = propertyParameter.syncWithValueInput;
 
   let selectizeWithCustomizations = function () {
 
