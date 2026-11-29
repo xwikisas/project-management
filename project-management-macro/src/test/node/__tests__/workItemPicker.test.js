@@ -322,6 +322,24 @@ describe("the work item picker", () => {
       + "?instance=OpenProject"]);
   });
 
+  it("looks up again a work item whose lookup failed", async () => {
+    const { picker, selectize } = mount();
+    // OpenProject doesn't answer, or the user isn't authenticated to it yet.
+    answer = () => Promise.reject({ status: 500 });
+    picker.setIds(["164"]);
+    await vi.runAllTimersAsync();
+    expect(selectize.options["164"].state).toBe("notRetrieved");
+
+    answer = search;
+    requests = [];
+    picker.refresh();
+    await vi.runAllTimersAsync();
+
+    expect(requests).toEqual(["/xwiki/rest/wikis/xwiki/projectmanagement/openproject/workitems/164"
+      + "?instance=OpenProject"]);
+    expect(getPickedLabels(selectize)).toEqual(["AC-8 Calendar sync"]);
+  });
+
   it("doesn't open and close its suggestions in a loop while a search loads after a pick", async () => {
     const { selectize } = mount();
     connection = "OpenProject QA";
