@@ -93,6 +93,10 @@ public class WorkItemSourceEditor extends BaseElement
 
     private static final String PICKER_ITEM = PICKER + "-item";
 
+    // The field of the picker: Selectize (XWiki 15.10) or Tom Select (XWiki 18.x).
+    private static final By PICKER_FIELD = By.cssSelector("." + PICKER + " .selectize-input, ." + PICKER
+        + " .ts-control");
+
     private static final String HIDDEN = "pm-hidden";
 
     private static final String CLASS = "class";
@@ -219,6 +223,10 @@ public class WorkItemSourceEditor extends BaseElement
         WebElement input = getEditor(Way.SPECIFIC).findElement(By.className(PICKER + "-input"));
         getDriver().scrollTo(getEditor(Way.SPECIFIC));
         SuggestInputElement picker = new SuggestInputElement(input);
+        // The suggestion under the mouse is the one that Enter picks, and the suggestions can open above the field
+        // (when there's little room below it), over the place where the mouse was left, e.g. on a suggestion clicked
+        // before: the mouse is moved onto the field, which the suggestions never cover.
+        getDriver().createActions().moveToElement(getEditor(Way.SPECIFIC).findElement(PICKER_FIELD)).perform();
         picker.sendKeys(id).waitForSuggestions();
         getDriver().waitUntilCondition(driver -> !picker.getSuggestions().isEmpty());
         picker.sendKeys(Keys.ENTER);
