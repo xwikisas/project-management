@@ -44,12 +44,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 @UITest(
     properties = {
-        AbstractOpenProjectIT.PRCHECKER_EXCLUDE_PROPERTY,
+        AbstractOpenProjectIT.XWIKI_PROPERTIES_PROPERTY,
         AbstractOpenProjectIT.PLUGINS_PROPERTY
     },
     extraJARs = {
         AbstractOpenProjectIT.JYTHON_JAR,
-        AbstractOpenProjectIT.SCHEDULER_API_JAR
+        AbstractOpenProjectIT.SCHEDULER_API_JAR,
+        AbstractOpenProjectIT.EXTENSION_INDEX_JAR,
+        AbstractOpenProjectIT.FLAVOR_API_JAR,
+        AbstractOpenProjectIT.CVSS_CALCULATOR_JAR
     }
 )
 public class OpenProjectLinkSearchIT extends AbstractOpenProjectIT
