@@ -58,12 +58,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public abstract class AbstractOpenProjectIT
 {
     /**
-     * The scheduler UI needs programming rights, and so do the scripts executed by the tests to read the client
-     * secret of a connection, and the colors job, a Groovy job that the scheduler only runs with programming rights.
+     * The properties added to xwiki.properties (a single property, since a test can't give the same property twice):
+     * <ul>
+     * <li>The scheduler UI needs programming rights, and so do the scripts executed by the tests to read the client
+     * secret of a connection, and the colors job, a Groovy job that the scheduler only runs with programming
+     * rights.</li>
+     * <li>The pages that the tests save aren't watched: the Docker test framework of XWiki 15.10 generates a Hibernate
+     * configuration without the mapping of the notification filter preferences (its file isn't in WEB-INF/lib), so
+     * watching a page fails and logs a stack trace on each save.</li>
+     * </ul>
      */
-    public static final String PRCHECKER_EXCLUDE_PROPERTY = "xwikiPropertiesAdditionalProperties="
+    public static final String XWIKI_PROPERTIES_PROPERTY = "xwikiPropertiesAdditionalProperties="
         + "test.prchecker.excludePattern="
-        + "xwiki:(Scheduler\\.WebHome|Test\\.Execute\\..*|OpenProject\\.Code\\.StylingSetupJob)";
+        + "xwiki:(Scheduler\\.WebHome|Test\\.Execute\\..*|OpenProject\\.Code\\.StylingSetupJob)\n"
+        + "notifications.watchedEntities.enabled=false";
 
     /**
      * Add the Scheduler plugin used by the Style sync job and the jsrx and ssrx plugins used by the app.
@@ -82,6 +90,24 @@ public abstract class AbstractOpenProjectIT
      * {@code platform.version} of the parent POM: an extra JAR without version gets the version of this project.
      */
     public static final String SCHEDULER_API_JAR = "org.xwiki.platform:xwiki-platform-scheduler-api:15.10";
+
+    /**
+     * The extension index, searched by the macro list of CKEditor (CKEditor.MacroService) for the macros that can be
+     * installed: without it, each listing of the macros fails and logs errors. It must be in WEB-INF/lib, like in the
+     * XWiki distribution, with its dependencies that aren't there already (the flavor API and the CVSS calculator):
+     * installed as an extension, it fails to initialize.
+     */
+    public static final String EXTENSION_INDEX_JAR = "org.xwiki.platform:xwiki-platform-extension-index:15.10";
+
+    /**
+     * Needed by the extension index, see {@link #EXTENSION_INDEX_JAR}.
+     */
+    public static final String FLAVOR_API_JAR = "org.xwiki.platform:xwiki-platform-flavor-api:15.10";
+
+    /**
+     * Needed by the extension index, see {@link #EXTENSION_INDEX_JAR}.
+     */
+    public static final String CVSS_CALCULATOR_JAR = "us.springett:cvss-calculator:1.4.2";
 
     protected static final String CONNECTION_ID = OpenProjectFixture.CONNECTION_ID;
 

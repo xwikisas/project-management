@@ -51,12 +51,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @UITest(
     properties = {
-        AbstractOpenProjectIT.PRCHECKER_EXCLUDE_PROPERTY,
+        AbstractOpenProjectIT.XWIKI_PROPERTIES_PROPERTY,
         AbstractOpenProjectIT.PLUGINS_PROPERTY
     },
     extraJARs = {
         AbstractOpenProjectIT.JYTHON_JAR,
-        AbstractOpenProjectIT.SCHEDULER_API_JAR
+        AbstractOpenProjectIT.SCHEDULER_API_JAR,
+        AbstractOpenProjectIT.EXTENSION_INDEX_JAR,
+        AbstractOpenProjectIT.FLAVOR_API_JAR,
+        AbstractOpenProjectIT.CVSS_CALCULATOR_JAR
     }
 )
 public class OpenProjectAdministrationIT extends AbstractOpenProjectIT
@@ -205,7 +208,7 @@ public class OpenProjectAdministrationIT extends AbstractOpenProjectIT
             // Leaving the client secret empty keeps the current one.
             adminPage.updateConnection(name, name, this.openProject.getBaseUrl(), "someid", "");
 
-            // Reading the client secret from a script requires programming right (see PRCHECKER_EXCLUDE_PROPERTY).
+            // Reading the client secret from a script requires programming right (see XWIKI_PROPERTIES_PROPERTY).
             UsernamePasswordCredentials credentials = setup.setDefaultCredentials(TestUtils.SUPER_ADMIN_CREDENTIALS);
             String connectionInfo;
             try {
