@@ -881,13 +881,13 @@ class DefaultOpenProjectApiClientTest
             workPackage.getFieldValues().get("version"));
     }
 
-    @Test
-    void getAvatarAndGet404() throws ProjectManagementException
+    @ParameterizedTest
+    @ValueSource(ints = { 404, 301, 302, 303, 307, 308 })
+    void getAvatarAndGetNotFoundOrRedirect(int statusCode)
     {
-        when(response.statusCode()).thenReturn(404);
-        assertThrows(WorkItemNotFoundException.class, () -> {
-            openProjectApiClient.getUserAvatar("test");
-        });
+        when(response.statusCode()).thenReturn(statusCode);
+
+        assertThrows(WorkItemNotFoundException.class, () -> openProjectApiClient.getUserAvatar("test"));
     }
 
     @Test

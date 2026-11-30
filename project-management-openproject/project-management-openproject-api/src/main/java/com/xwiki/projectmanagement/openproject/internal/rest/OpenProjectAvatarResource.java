@@ -110,7 +110,7 @@ public class OpenProjectAvatarResource extends XWikiResource
                 .header("Content-Security-Policy", "default-src 'none'; sandbox")
                 .build();
         } catch (WorkItemNotFoundException ignored) {
-            // If the user doesn't have an avatar set the API returns 404 when trying to retrieve it.
+            // The user has no avatar, or one hosted on another site (e.g. Gravatar): the default one is shown.
         } catch (WorkItemRetrievalException e) {
             getLogger().warn("Failed to retrive the avatar for user [{}] with the following OpenProject error: [{}].",
                 userId, ExceptionUtils.getRootCauseMessage(e));
