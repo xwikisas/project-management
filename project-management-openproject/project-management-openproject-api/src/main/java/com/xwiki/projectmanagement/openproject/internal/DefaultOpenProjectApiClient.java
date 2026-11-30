@@ -863,7 +863,10 @@ public class DefaultOpenProjectApiClient implements OpenProjectApiClient
                 send(request, LimitedBodyHandlers.ofByteArray(MAX_AVATAR_SIZE, REQUEST_TIMEOUT));
 
             if (response.statusCode() != 200) {
-                if (response.statusCode() == 404) {
+                // OpenProject redirects to the avatar when it's hosted elsewhere, e.g. to Gravatar (used by default for
+                // the users without an uploaded avatar): the wiki doesn't follow the redirect to another site, so the
+                // avatar is handled like a missing one.
+                if (response.statusCode() == 404 || response.statusCode() / 100 == 3) {
                     throw new WorkItemNotFoundException(
                         String.format("No avatar found for user [%s] at [%s].", userId, uriStr));
                 }
