@@ -7,4 +7,4 @@ See {{test workItemsDisplayer="workItemInline"/}}.
 .#-----------------------------------------------------
 .expect|xhtml/1.0
 .#-----------------------------------------------------
-<p>See bug <span class="wikiexternallink"><a class="text-primary" href="http://xwiki.com/id/1">#WorkItem1</a></span> <span class="text-muted work-package-inline-summary">Do this thing!</span>.</p>
+<p>See bug <span class="wikiexternallink"><a class="text-primary" target="_blank" rel="noopener noreferrer" href="http://xwiki.com/id/1">#WorkItem1</a></span> <span class="text-muted work-package-inline-summary">Do this thing!</span>.</p>

@@ -9,4 +9,4 @@
 .#-----------------------------------------------------
 .expect|xhtml/1.0
 .#-----------------------------------------------------
-<ul><li><span class="wikiexternallink"><a href="http://xwiki.com/id/3">PROJ-3</a></span> Do that other thing</li><li>#WorkItem2 Do this thing!</li></ul>
+<ul><li><span class="wikiexternallink"><a target="_blank" rel="noopener noreferrer" href="http://xwiki.com/id/3">PROJ-3</a></span> Do that other thing</li><li>#WorkItem2 Do this thing!</li></ul>

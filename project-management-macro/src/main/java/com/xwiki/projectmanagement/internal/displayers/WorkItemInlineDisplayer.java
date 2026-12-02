@@ -34,15 +34,13 @@ import org.xwiki.livedata.LiveDataQuery;
 import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.block.FormatBlock;
 import org.xwiki.rendering.block.GroupBlock;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.MacroBlock;
 import org.xwiki.rendering.block.SpaceBlock;
 import org.xwiki.rendering.listener.Format;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 
 import com.xwiki.projectmanagement.exception.WorkItemException;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.macro.ProjectManagementMacroParameters;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.model.WorkItem;
@@ -131,8 +129,7 @@ public class WorkItemInlineDisplayer extends AbstractWorkItemsDisplayer
             if (StringUtils.isEmpty(location)) {
                 children.add(new FormatBlock(label, Format.NONE, parameters));
             } else {
-                children.add(new LinkBlock(label, new ResourceReference(location, ResourceType.URL), false,
-                    parameters));
+                children.add(ExternalLinks.newLink(label, location, false, parameters));
             }
             children.add(new SpaceBlock());
         }

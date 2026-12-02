@@ -31,17 +31,15 @@ import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.block.BulletedListBlock;
 import org.xwiki.rendering.block.GroupBlock;
 import org.xwiki.rendering.block.HeaderBlock;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.ListItemBlock;
 import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.listener.HeaderLevel;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.internal.AbstractOpenProjectDirectMacro;
 import com.xwiki.projectmanagement.openproject.internal.MacroParameterChecker;
@@ -114,12 +112,9 @@ public class OpenProjectProjectsMacro extends AbstractOpenProjectDirectMacro<Ope
         } else {
             for (Project project : projects) {
                 String name = project.getName();
-                String href = project.getSelf() != null ? project.getSelf().getLocation() : "#";
-
-                ResourceReference ref = new ResourceReference(href, ResourceType.URL);
-
-                Block linkBlock = new LinkBlock(
-                    List.of(new WordBlock(name)), ref, true);
+                // A project without location is displayed without link, instead of a link to nowhere.
+                Block linkBlock = project.getSelf() != null
+                    ? ExternalLinks.newLink(name, project.getSelf().getLocation()) : new WordBlock(name);
 
                 listItems.add(new ListItemBlock(
                     List.of(linkBlock),

@@ -34,16 +34,14 @@ import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.block.GroupBlock;
 import org.xwiki.rendering.block.HeaderBlock;
 import org.xwiki.rendering.block.HorizontalLineBlock;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.listener.HeaderLevel;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.model.Linkable;
 import com.xwiki.projectmanagement.openproject.FilterBuilder;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
@@ -144,12 +142,12 @@ public class OpenProjectNewsMacro extends AbstractOpenProjectDirectMacro<OpenPro
 
     private Block buildHeaderBlock(News news)
     {
-        Block newsTitleBlock = buildLinkBlock(news.getTitle(), news.getSelf().getLocation());
+        Block newsTitleBlock = ExternalLinks.newLink(news.getTitle(), news.getSelf().getLocation());
         Linkable projectLink = news.getProjectLink();
         if (projectLink == null || projectLink.getValue().isBlank()) {
             return new HeaderBlock(List.of(newsTitleBlock), HeaderLevel.LEVEL3);
         }
-        Block projectReferenceBlock = buildLinkBlock(projectLink.getValue(), projectLink.getLocation());
+        Block projectReferenceBlock = ExternalLinks.newLink(projectLink.getValue(), projectLink.getLocation());
         return new HeaderBlock(List.of(projectReferenceBlock, new WordBlock(": "), newsTitleBlock),
             HeaderLevel.LEVEL3);
     }
@@ -165,13 +163,7 @@ public class OpenProjectNewsMacro extends AbstractOpenProjectDirectMacro<OpenPro
 
     private Block buildAuthorLinkBlock(Linkable author)
     {
-        return buildLinkBlock(author.getValue(), author.getLocation());
-    }
-
-    private Block buildLinkBlock(String label, String url)
-    {
-        ResourceReference ref = new ResourceReference(url, ResourceType.URL);
-        return new LinkBlock(List.of(new WordBlock(label)), ref, true);
+        return ExternalLinks.newLink(author.getValue(), author.getLocation());
     }
 
     private Block addSummaryBlock(News news)

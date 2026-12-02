@@ -40,11 +40,8 @@ import org.xwiki.livedata.LiveDataQuery;
 import org.xwiki.localization.ContextualLocalizationManager;
 import org.xwiki.localization.Translation;
 import org.xwiki.rendering.block.Block;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.SpecialSymbolBlock;
 import org.xwiki.rendering.block.WordBlock;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 import org.xwiki.skinx.SkinExtension;
@@ -52,6 +49,7 @@ import org.xwiki.skinx.SkinExtension;
 import com.xwiki.projectmanagement.exception.WorkItemException;
 import com.xwiki.projectmanagement.internal.DefaultProjectManagementClientExecutionContext;
 import com.xwiki.projectmanagement.internal.macro.AbstractWorkItemsMacro;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.macro.ProjectManagementMacroParameters;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.model.WorkItem;
@@ -206,7 +204,7 @@ public abstract class AbstractWorkItemsDisplayer extends AbstractWorkItemsMacro<
             return label;
         }
         List<Block> blocks = new ArrayList<>();
-        blocks.add(new LinkBlock(label, new ResourceReference(location, ResourceType.URL), false));
+        blocks.add(ExternalLinks.newLink(label, location, false, Collections.emptyMap()));
         return blocks;
     }
 
