@@ -34,19 +34,17 @@ import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.block.FormatBlock;
 import org.xwiki.rendering.block.GroupBlock;
 import org.xwiki.rendering.block.HeaderBlock;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.SpaceBlock;
 import org.xwiki.rendering.block.SpecialSymbolBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.listener.Format;
 import org.xwiki.rendering.listener.HeaderLevel;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.model.Linkable;
 import com.xwiki.projectmanagement.openproject.FilterBuilder;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
@@ -140,7 +138,7 @@ public class OpenProjectProjectMembersMacro
                 List<Linkable> roleMembers = entry.getValue();
                 for (int i = 0; i < roleMembers.size(); i++) {
                     Linkable member = roleMembers.get(i);
-                    inlineMembers.add(buildLinkBlock(member.getValue(), member.getLocation()));
+                    inlineMembers.add(ExternalLinks.newLink(member.getValue(), member.getLocation()));
                     if (i < roleMembers.size() - 1) {
                         inlineMembers.add(new SpecialSymbolBlock(','));
                         inlineMembers.add(new SpaceBlock());
@@ -176,15 +174,8 @@ public class OpenProjectProjectMembersMacro
     {
         Block icon = new FormatBlock(Collections.emptyList(), Format.NONE,
             Collections.singletonMap(CLASS, "fa fa-users"));
-        ResourceReference ref = new ResourceReference(url, ResourceType.URL);
         Block label = new WordBlock(translate("openproject.openproject-project-members.viewAll"));
-        return new LinkBlock(List.of(icon, new SpaceBlock(), label), ref, false,
+        return ExternalLinks.newLink(List.of(icon, new SpaceBlock(), label), url, false,
             Collections.singletonMap(CLASS, "btn btn-link"));
-    }
-
-    private Block buildLinkBlock(String label, String url)
-    {
-        ResourceReference ref = new ResourceReference(url, ResourceType.URL);
-        return new LinkBlock(List.of(new WordBlock(label)), ref, true);
     }
 }

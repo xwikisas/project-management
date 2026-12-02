@@ -32,17 +32,15 @@ import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.block.BulletedListBlock;
 import org.xwiki.rendering.block.GroupBlock;
 import org.xwiki.rendering.block.HeaderBlock;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.ListItemBlock;
 import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.listener.HeaderLevel;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.model.Linkable;
 import com.xwiki.projectmanagement.openproject.FilterBuilder;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
@@ -120,7 +118,7 @@ public class OpenProjectSubprojectsMacro extends AbstractOpenProjectDirectMacro<
 
         Linkable parentSelf = parentProject.getSelf();
         blocks.add(new HeaderBlock(
-            List.of(buildLinkBlock(parentSelf.getValue(), parentSelf.getLocation())),
+            List.of(ExternalLinks.newLink(parentSelf.getValue(), parentSelf.getLocation())),
             HeaderLevel.LEVEL2
         ));
 
@@ -134,17 +132,11 @@ public class OpenProjectSubprojectsMacro extends AbstractOpenProjectDirectMacro<
             for (Project subproject : subprojects) {
                 Linkable subSelf = subproject.getSelf();
                 items.add(new ListItemBlock(
-                    List.of(buildLinkBlock(subproject.getName(), subSelf.getLocation()))
+                    List.of(ExternalLinks.newLink(subproject.getName(), subSelf.getLocation()))
                 ));
             }
             blocks.add(new BulletedListBlock(items));
         }
         return blocks;
-    }
-
-    private Block buildLinkBlock(String label, String url)
-    {
-        ResourceReference ref = new ResourceReference(url, ResourceType.URL);
-        return new LinkBlock(List.of(new WordBlock(label)), ref, true);
     }
 }

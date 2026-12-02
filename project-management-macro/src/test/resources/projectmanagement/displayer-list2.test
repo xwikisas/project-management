@@ -8,4 +8,4 @@
 .#-----------------------------------------------------
 .expect|xhtml/1.0
 .#-----------------------------------------------------
-<ul><li>#WorkItem2 Do this thing!</li><li><del><span class="wikiexternallink"><a href="http://xwiki.com/id/1">#WorkItem1</a></span> Do this thing!</del></li></ul><p><span class="wikiexternallink"><a href="http://xwiki.com/workitems?filters=0&amp;sort=identifier">... and 2 more test work items</a></span></p>
+<ul><li>#WorkItem2 Do this thing!</li><li><del><span class="wikiexternallink"><a target="_blank" rel="noopener noreferrer" href="http://xwiki.com/id/1">#WorkItem1</a></span> Do this thing!</del></li></ul><p><span class="wikiexternallink"><a target="_blank" rel="noopener noreferrer" href="http://xwiki.com/workitems?filters=0&amp;sort=identifier">... and 2 more test work items</a></span></p>

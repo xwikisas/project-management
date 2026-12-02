@@ -33,17 +33,15 @@ import org.xwiki.livedata.LiveDataQuery;
 import org.xwiki.localization.Translation;
 import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.block.FormatBlock;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.MacroBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.listener.Format;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 
 import com.xwiki.projectmanagement.ProjectManagementClientExecutionContext;
 import com.xwiki.projectmanagement.exception.WorkItemException;
 import com.xwiki.projectmanagement.internal.DefaultProjectManagementClientExecutionContext;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.macro.ProjectManagementMacroParameters;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.model.WorkItem;
@@ -134,7 +132,7 @@ public abstract class AbstractWorkItemsListDisplayer extends AbstractWorkItemsDi
             return label;
         }
         return new ArrayList<>(Collections.singletonList(
-            new LinkBlock(label, new ResourceReference(location.get(), ResourceType.URL), false)));
+            ExternalLinks.newLink(label, location.get(), false, Collections.emptyMap())));
     }
 
     private Optional<String> getWorkItemsLocation(ProjectManagementMacroParameters parameters)

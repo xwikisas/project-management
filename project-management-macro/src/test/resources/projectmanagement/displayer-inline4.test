@@ -8,4 +8,4 @@ See {{test displayer="inline" filters="{~"query~":{~"filters~":[{~"property~":~"
 .#-----------------------------------------------------
 .expect|xhtml/1.0
 .#-----------------------------------------------------
-<p>See <span class="wikiexternallink"><a class="text-primary" href="http://xwiki.com/id/3">PROJ-3</a></span> <span class="text-muted work-package-inline-summary">Do that other thing</span>.</p>
+<p>See <span class="wikiexternallink"><a class="text-primary" target="_blank" rel="noopener noreferrer" href="http://xwiki.com/id/3">PROJ-3</a></span> <span class="text-muted work-package-inline-summary">Do that other thing</span>.</p>

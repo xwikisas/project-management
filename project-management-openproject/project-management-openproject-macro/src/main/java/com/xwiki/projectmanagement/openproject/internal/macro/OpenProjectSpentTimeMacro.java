@@ -40,27 +40,25 @@ import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.block.FormatBlock;
 import org.xwiki.rendering.block.GroupBlock;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.SpaceBlock;
 import org.xwiki.rendering.block.SpecialSymbolBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.listener.Format;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
 import com.xwiki.projectmanagement.internal.displayer.property.DatePropertyDisplayer;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.internal.utility.TableBuilder;
 import com.xwiki.projectmanagement.model.Linkable;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.openproject.FilterBuilder;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.internal.AbstractOpenProjectDirectMacro;
-import com.xwiki.projectmanagement.openproject.internal.MacroParameterChecker;
 import com.xwiki.projectmanagement.openproject.internal.LastDaysPeriod;
+import com.xwiki.projectmanagement.openproject.internal.MacroParameterChecker;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectSpentTimeMacroParameters;
 import com.xwiki.projectmanagement.openproject.model.TimeEntry;
 
@@ -206,7 +204,7 @@ public class OpenProjectSpentTimeMacro
         }
 
         blocks.add(
-            new ParagraphBlock(Collections.singletonList(buildLinkBlock(linkLabel, linkUrl))));
+            new ParagraphBlock(Collections.singletonList(ExternalLinks.newLink(linkLabel, linkUrl))));
 
         return blocks;
     }
@@ -288,18 +286,13 @@ public class OpenProjectSpentTimeMacro
         Linkable workPackage = entry.getWorkPackage();
         Linkable project = entry.getProjectLink();
 
-        Block projectLink = buildLinkBlock(project.getValue(), project.getLocation());
+        Block projectLink = ExternalLinks.newLink(project.getValue(), project.getLocation());
         // The time can be logged on the project itself, without work package.
         if (workPackage == null) {
             return List.of(projectLink);
         }
-        Block wpLink = buildLinkBlock(workPackage.getValue(), workPackage.getLocation());
+        Block wpLink = ExternalLinks.newLink(workPackage.getValue(), workPackage.getLocation());
         return List.of(projectLink, new SpaceBlock(), new SpecialSymbolBlock('/'), new SpaceBlock(), wpLink);
-    }
-
-    private Block buildLinkBlock(String label, String url)
-    {
-        return new LinkBlock(List.of(new WordBlock(label)), new ResourceReference(url, ResourceType.URL), true);
     }
 
     private double parseHours(String isoDuration)

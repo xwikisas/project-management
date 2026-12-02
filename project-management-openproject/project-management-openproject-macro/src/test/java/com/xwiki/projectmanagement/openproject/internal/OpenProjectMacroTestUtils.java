@@ -98,14 +98,16 @@ public final class OpenProjectMacroTestUtils
 
     /**
      * @param blocks the blocks to look into
-     * @return the links found in the given blocks, as {@code label -> reference} strings
+     * @return the links found in the given blocks, as {@code label -> reference} strings, followed by
+     *     {@code (same tab)} for the links that don't open in a new tab (the links to OpenProject all should)
      */
     public static List<String> links(List<? extends Block> blocks)
     {
         return blocks.stream()
             .flatMap(block -> block.<LinkBlock>getBlocks(new ClassBlockMatcher(LinkBlock.class),
                 Block.Axes.DESCENDANT_OR_SELF).stream())
-            .map(link -> text(link.getChildren()).trim() + " -> " + link.getReference().getReference())
+            .map(link -> text(link.getChildren()).trim() + " -> " + link.getReference().getReference()
+                + ("_blank".equals(link.getParameter("target")) ? "" : " (same tab)"))
             .collect(Collectors.toList());
     }
 

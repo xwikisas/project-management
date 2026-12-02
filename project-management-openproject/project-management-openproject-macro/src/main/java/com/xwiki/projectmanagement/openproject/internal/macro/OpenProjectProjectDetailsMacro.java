@@ -35,16 +35,14 @@ import org.xwiki.configuration.ConfigurationSource;
 import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.block.FormatBlock;
 import org.xwiki.rendering.block.GroupBlock;
-import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.listener.Format;
-import org.xwiki.rendering.listener.reference.ResourceReference;
-import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.macro.MacroExecutionException;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 
 import com.xwiki.projectmanagement.displayer.WorkItemPropertyDisplayerManager;
+import com.xwiki.projectmanagement.internal.utility.ExternalLinks;
 import com.xwiki.projectmanagement.model.Linkable;
 import com.xwiki.projectmanagement.model.WorkItem;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
@@ -172,7 +170,7 @@ public class OpenProjectProjectDetailsMacro
     {
         Linkable self = project.getSelf();
         if (self != null && !self.getValue().isBlank()) {
-            blocks.add(buildLabelValueBlock(NAME, List.of(buildLinkBlock(self.getValue(), self.getLocation()))));
+            blocks.add(buildLabelValueBlock(NAME, List.of(ExternalLinks.newLink(self.getValue(), self.getLocation()))));
         }
     }
 
@@ -199,11 +197,5 @@ public class OpenProjectProjectDetailsMacro
         content.add(new FormatBlock(List.of(new WordBlock(translatedLabel + ": ")), Format.BOLD));
         content.addAll(valueBlocks);
         return new ParagraphBlock(content);
-    }
-
-    private Block buildLinkBlock(String label, String url)
-    {
-        ResourceReference ref = new ResourceReference(url, ResourceType.URL);
-        return new LinkBlock(List.of(new WordBlock(label)), ref, true);
     }
 }

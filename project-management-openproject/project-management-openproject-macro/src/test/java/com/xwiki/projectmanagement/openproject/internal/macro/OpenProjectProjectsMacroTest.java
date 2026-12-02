@@ -78,8 +78,8 @@ class OpenProjectProjectsMacroTest extends AbstractDirectMacroTest
         List<Block> result = this.macro.execute(this.parameters, "", this.context);
 
         assertEquals(INTRODUCTION + "Alpha\nBeta\n", text(result));
-        // A project without self link is linked to "#".
-        assertEquals(List.of("Alpha -> " + SERVER_URL + "/projects/alpha", "Beta -> #"), links(result));
+        // A project without self link is displayed without link.
+        assertEquals(List.of("Alpha -> " + SERVER_URL + "/projects/alpha"), links(result));
     }
 
     @Test
