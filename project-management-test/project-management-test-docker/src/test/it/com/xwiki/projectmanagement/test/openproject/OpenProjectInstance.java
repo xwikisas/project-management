@@ -517,12 +517,17 @@ public class OpenProjectInstance
         driver.get(newApplicationUrl);
         waitPageLoad(driver);
 
-        WebElement nameInput = driver.findElement(By.id("application_name"));
-        WebElement redirectUriInput = driver.findElement(By.id("application_redirect_uri"));
-        WebElement apiV3Checkbox = driver.findElement(
-            By.xpath("//input[@id='application_scopes_' and @value='api_v3']"));
-        WebElement form = driver.findElement(
-            By.xpath("//form[@id='new_application']"));
+        // OpenProject 18.0 names the form fields after the Doorkeeper model (doorkeeper_application[...]), older
+        // versions after the form object (application[...]): match both, so that an external instance of either
+        // version still works.
+        WebElement nameInput = driver.findElement(By.cssSelector(
+            "input[name='doorkeeper_application[name]'], input[name='application[name]']"));
+        WebElement redirectUriInput = driver.findElement(By.cssSelector(
+            "textarea[name='doorkeeper_application[redirect_uri]'], textarea[name='application[redirect_uri]']"));
+        WebElement apiV3Checkbox = driver.findElement(By.cssSelector(
+            "input[name='doorkeeper_application[scopes][]'][value='api_v3'],"
+                + " input[name='application[scopes][]'][value='api_v3']"));
+        WebElement form = nameInput.findElement(By.xpath("ancestor::form"));
 
         nameInput.sendKeys("XWiki");
         redirectUriInput.sendKeys(redirectUri);
@@ -532,13 +537,26 @@ public class OpenProjectInstance
 
         submitAndWaitPageLoad(driver, form::submit);
 
-        WebElement clientIdElem = driver.findElement(
-            By.xpath("//div[@class='attributes-key-value--key' and contains(text(), 'Client ID')]/..//span"));
-        WebElement clientSecretElem = driver.findElement(By.cssSelector(".attributes-key-value--value code"));
-
-        this.clientId = clientIdElem.getText();
-        this.clientSecret = clientSecretElem.getText();
+        readOAuthAppCredentials(driver);
         LOGGER.info("Created the OpenProject OAuth application with client id [{}].", this.clientId);
+    }
+
+    /**
+     * Read the client id and secret from the page OpenProject shows after creating the OAuth application. Since 18.0
+     * both are shown in copy-to-clipboard components, the client id first and the secret (only shown right after the
+     * creation) second; before, in a list of key-value attributes.
+     */
+    private void readOAuthAppCredentials(XWikiWebDriver driver)
+    {
+        List<WebElement> copyButtons = driver.findElements(By.tagName("clipboard-copy"));
+        if (copyButtons.size() >= 2) {
+            this.clientId = copyButtons.get(0).getAttribute("value");
+            this.clientSecret = copyButtons.get(1).getAttribute("value");
+        } else {
+            this.clientId = driver.findElement(By.xpath(
+                "//div[@class='attributes-key-value--key' and contains(text(), 'Client ID')]/..//span")).getText();
+            this.clientSecret = driver.findElement(By.cssSelector(".attributes-key-value--value code")).getText();
+        }
     }
 
     /**
