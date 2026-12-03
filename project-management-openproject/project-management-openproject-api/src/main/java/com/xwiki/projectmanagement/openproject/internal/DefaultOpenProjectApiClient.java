@@ -63,6 +63,7 @@ import com.xwiki.projectmanagement.model.Linkable;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.auth.OpenProjectAuthenticator;
+import com.xwiki.projectmanagement.openproject.model.Label;
 import com.xwiki.projectmanagement.openproject.model.News;
 import com.xwiki.projectmanagement.openproject.model.Priority;
 import com.xwiki.projectmanagement.openproject.model.Project;
@@ -213,6 +214,15 @@ public class DefaultOpenProjectApiClient implements OpenProjectApiClient
     private static final String API_URL_VERSIONS_GET = "/versions/%s";
 
     private static final String API_URL_SPRINTS = "/api/v3/sprints";
+
+    private static final String API_URL_LABELS = "/api/v3/labels";
+
+    private static final String API_URL_LABEL = API_URL_LABELS + "/%d";
+
+    /**
+     * The page of the OpenProject administration listing the labels, which have no page of their own.
+     */
+    private static final String LABELS_ADMINISTRATION_PATH = "/admin/labels";
 
     private static final String API_URL_PROJECT_SPRINTS = "/api/v3/projects/%d/sprints";
 
@@ -746,6 +756,28 @@ public class DefaultOpenProjectApiClient implements OpenProjectApiClient
         }
 
         return new PaginatedResult<>(versions, 0, versions.size(), versions.size());
+    }
+
+    @Override
+    public PaginatedResult<Label> getLabels(Integer offset, Integer pageSize, String filters)
+        throws ProjectManagementException
+    {
+        JsonNode mainNode = getOpenProjectResponse(API_URL_LABELS, offset, pageSize, filters, "", "");
+        List<Label> labels = new ArrayList<>();
+        for (JsonNode element : mainNode.path(OP_RESPONSE_EMBEDDED).path(OP_RESPONSE_ELEMENTS)) {
+            Label label = new Label(element);
+            label.initializeSelfWithPath(connectionUrl, LABELS_ADMINISTRATION_PATH);
+            labels.add(label);
+        }
+        return new PaginatedResult<>(labels, offset, pageSize, getTotalNumberOfEntities(mainNode));
+    }
+
+    @Override
+    public Label getLabel(Integer id) throws ProjectManagementException
+    {
+        Label label = new Label(getOpenProjectResponse(String.format(API_URL_LABEL, id), null, null, "", "", ""));
+        label.initializeSelfWithPath(connectionUrl, LABELS_ADMINISTRATION_PATH);
+        return label;
     }
 
     @Override

@@ -112,6 +112,28 @@ class WorkPackageFieldDescriptorsTest
     }
 
     @Test
+    void getDescriptorOfTheLabels()
+    {
+        // The labels of OpenProject 18.0: a column named in the plural, filtered by a filter named in the singular.
+        WorkPackageField labelsField = field("labels", "Labels", "[]Label", List.of("=", "!", "*", "!*"));
+        labelsField.setFilterKey("label");
+
+        LiveDataPropertyDescriptor labels = WorkPackageFieldDescriptors.getDescriptors(
+            new OpenProjectWorkItemFields(List.of(labelsField)), Set.of("labels")).get(0);
+
+        assertEquals("labels", labels.getId());
+        assertEquals("html", labels.getDisplayer().getId());
+        assertEquals("list", labels.getFilter().getId());
+        assertEquals(List.of("=", "!", "*", "!*"), getOperators(labels));
+        assertEquals("/rest/wikis/{wikiName}/openproject/instance/{instance}/suggest/labels?search={encodedQuery}",
+            labels.getFilter().getParameters().get("searchURL"));
+        // The labels are written by name in the query of the macro content.
+        assertEquals(true, labels.getFilter().getParameters().get("valueNames"));
+        assertEquals(true, labels.getFilter().getParameters().get("multiValue"));
+        assertEquals(List.of("label"), labels.getFilter().getParameters().get("aliases"));
+    }
+
+    @Test
     void getDefaultOperator()
     {
         assertEquals("~", WorkPackageFieldDescriptors.getDefaultOperator(

@@ -61,6 +61,11 @@
               "name": "Labels"
             },
             {
+              "_type": "QueryColumn::Property",
+              "id": "labels",
+              "name": "Labels"
+            },
+            {
               "_type": "QueryColumn::RelationToType",
               "id": "relationsToType7",
               "name": "Relations to Bug"
@@ -208,6 +213,20 @@
               "_links": {
                 "column": {
                   "href": "/api/v3/queries/columns/customField5"
+                }
+              }
+            },
+            {
+              "_links": {
+                "column": {
+                  "href": "/api/v3/queries/columns/labels"
+                }
+              }
+            },
+            {
+              "_links": {
+                "column": {
+                  "href": "/api/v3/queries/columns/labels"
                 }
               }
             }
@@ -514,6 +533,31 @@
                 "_links": {
                   "self": {
                     "href": "/api/v3/queries/filter_instance_schemas/startDate"
+                  }
+                }
+              },
+              {
+                "_dependencies": [
+                  {
+                    "dependencies": {
+                      "/api/v3/queries/operators/%3D": {
+                        "values": {
+                          "type": "[]Label"
+                        }
+                      },
+                      "/api/v3/queries/operators/%21": {
+                        "values": {
+                          "type": "[]Label"
+                        }
+                      },
+                      "/api/v3/queries/operators/%2A": {},
+                      "/api/v3/queries/operators/%21%2A": {}
+                    }
+                  }
+                ],
+                "_links": {
+                  "self": {
+                    "href": "/api/v3/queries/filter_instance_schemas/label"
                   }
                 }
               }

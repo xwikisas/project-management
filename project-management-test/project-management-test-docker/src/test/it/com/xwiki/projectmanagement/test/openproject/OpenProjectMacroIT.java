@@ -115,6 +115,8 @@ public class OpenProjectMacroIT extends AbstractOpenProjectIT
 
     private static final String SUBJECT_COLUMN = "Subject";
 
+    private static final String LABELS_COLUMN = "Labels";
+
     private static final String PROPERTIES_PARAMETER = "properties";
 
     private static final String LIMIT_PARAMETER = "limit";
@@ -871,6 +873,56 @@ public class OpenProjectMacroIT extends AbstractOpenProjectIT
         assertEquals(1, errors.size());
         assertThat(errors.get(0), containsString("The OpenProject status [No such status] of the filter on [status] "
             + "doesn't exist or you are not allowed to view it."));
+    }
+
+    @Test
+    @Order(16)
+    void filterAndDisplayLabels(TestUtils setup, TestReference testReference) throws Exception
+    {
+        // The demo label with the most work packages (the demo data puts several labels on some work packages).
+        String labelId = null;
+        String labelName = null;
+        List<String> expectedSubjects = List.of();
+        for (JsonNode label : this.openProject.getApiResource("/labels").get(EMBEDDED).get(ELEMENTS)) {
+            List<String> subjects = getSubjects(this.openProject.getApiResource("/work_packages?pageSize=100&sortBy="
+                + encode("[[\"id\",\"asc\"]]") + "&filters=" + encode(String.format(
+                    "[{\"label\":{\"operator\":\"=\",\"values\":[\"%s\"]}}]", label.get("id").asText()))));
+            if (subjects.size() > expectedSubjects.size()) {
+                labelId = label.get("id").asText();
+                labelName = label.get("name").asText();
+                expectedSubjects = subjects;
+            }
+        }
+        assertTrue(labelName != null, "The demo data has no work package with a label.");
+
+        // The query names the label in lower case: label names are resolved ignoring the case. The second macro
+        // filters the work packages on the label through the filter of its Labels column.
+        setup.createPage(testReference, String.format("{{openproject instance=\"%s\" id=\"labelQuery\" "
+            + "properties=\"identifier,summary,labels\" sort=\"identifier:asc\" limit=\"100\"}}%n"
+            + "labels = \"%s\"%n{{/openproject}}%n%n"
+            + "{{openproject instance=\"%s\" id=\"labelFilter\" properties=\"identifier,summary,labels\" "
+            + "sort=\"identifier:asc\" limit=\"100\"/}}", CONNECTION_ID, labelName.toLowerCase(), CONNECTION_ID));
+        setup.gotoPage(testReference);
+
+        List<OpenProjectMacroElement> macros = new ViewPageWithOpenProjectMacro().getOpenProjectMacros();
+        TableLayoutElement ld = macros.get(0).waitForTableLayout();
+        assertEquals(expectedSubjects.size(), ld.countRows());
+        expectedSubjects.forEach(subject -> ld.assertRow(SUBJECT_COLUMN, subject));
+        assertLabelsColumnContains(macros.get(0), labelName, expectedSubjects.size());
+
+        assertEquals(labelName, macros.get(1).filterColumnBySuggestion(LABELS_COLUMN, labelId));
+        assertLabelsColumnContains(macros.get(1), labelName, expectedSubjects.size());
+    }
+
+    /**
+     * Check that the Labels column of each displayed work package lists the given label, among its other labels.
+     */
+    private static void assertLabelsColumnContains(OpenProjectMacroElement macro, String labelName, int count)
+        throws OperationNotSupportedException
+    {
+        List<String> displayed = macro.getColumnValues(LABELS_COLUMN);
+        assertEquals(count, displayed.size(), displayed.toString());
+        displayed.forEach(labels -> assertThat(labels, containsString(labelName)));
     }
 
     private static String getContent(TestUtils setup, TestReference testReference) throws Exception

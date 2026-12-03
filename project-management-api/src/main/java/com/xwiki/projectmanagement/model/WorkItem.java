@@ -480,19 +480,20 @@ public class WorkItem extends HashMap<String, Object>
     }
 
     /**
-     * @return a list of labels that were assigned to this work item.
+     * @return the labels (tags) of this work item, each with its name and the location of its page, if any; a label
+     *     given by its name only (as a string) is returned without location
      */
     @JsonProperty(KEY_LABELS)
-    public List<String> getLabels()
+    public List<Linkable> getLabels()
     {
-        return (List<String>) get(KEY_LABELS);
+        return ModelValues.toLinkables(get(KEY_LABELS));
     }
 
     /**
-     * @param labels see {@link #getLabels()}.
+     * @param labels see {@link #getLabels()}
      */
     @JsonProperty(KEY_LABELS)
-    public void setLabels(List<String> labels)
+    public void setLabels(List<Linkable> labels)
     {
         put(KEY_LABELS, labels);
     }

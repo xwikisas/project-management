@@ -39,6 +39,7 @@ import com.xwiki.projectmanagement.exception.ProjectManagementException;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.model.BaseOpenProjectObject;
+import com.xwiki.projectmanagement.openproject.model.Label;
 import com.xwiki.projectmanagement.openproject.model.Project;
 import com.xwiki.projectmanagement.openproject.model.SavedQuery;
 import com.xwiki.projectmanagement.openproject.model.TimeEntry;
@@ -176,6 +177,11 @@ class CachingOpenProjectApiClientTest
                 c -> c.getSprints(2, PAGE_SIZE, FILTERS_STRING),
                 c -> c.getSprints(OFFSET, 20, FILTERS_STRING),
                 c -> c.getSprints(OFFSET, PAGE_SIZE, OTHER_FILTERS)),
+            cachedCall("getLabels", c -> c.getLabels(OFFSET, PAGE_SIZE, FILTERS_STRING),
+                c -> c.getLabels(2, PAGE_SIZE, FILTERS_STRING),
+                c -> c.getLabels(OFFSET, 20, FILTERS_STRING),
+                c -> c.getLabels(OFFSET, PAGE_SIZE, OTHER_FILTERS),
+                c -> c.getSprints(OFFSET, PAGE_SIZE, FILTERS_STRING)),
             cachedCall("getProjectSprints", c -> c.getProjectSprints(OFFSET, PAGE_SIZE, FILTERS_STRING, 1),
                 c -> c.getProjectSprints(OFFSET, PAGE_SIZE, FILTERS_STRING, 2),
                 c -> c.getProjectSprints(2, PAGE_SIZE, FILTERS_STRING, 1),
@@ -315,6 +321,22 @@ class CachingOpenProjectApiClientTest
         assertSame(project, cachingOpenProjectApiClient.getProject("demo-project"));
 
         verify(openProjectApiClient).getProject("demo-project");
+    }
+
+    @Test
+    void labelCaching() throws ProjectManagementException
+    {
+        useMapBackedCache(cache);
+        Label testNeeded = new Label();
+        Label flickering = new Label();
+        when(openProjectApiClient.getLabel(6)).thenReturn(testNeeded);
+        when(openProjectApiClient.getLabel(8)).thenReturn(flickering);
+
+        assertSame(testNeeded, cachingOpenProjectApiClient.getLabel(6));
+        assertSame(testNeeded, cachingOpenProjectApiClient.getLabel(6));
+        assertSame(flickering, cachingOpenProjectApiClient.getLabel(8));
+
+        verify(openProjectApiClient).getLabel(6);
     }
 
     @Test

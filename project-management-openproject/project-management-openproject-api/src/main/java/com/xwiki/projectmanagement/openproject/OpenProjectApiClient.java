@@ -29,6 +29,7 @@ import org.xwiki.stability.Unstable;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
 import com.xwiki.projectmanagement.model.PaginatedResult;
+import com.xwiki.projectmanagement.openproject.model.Label;
 import com.xwiki.projectmanagement.openproject.model.News;
 import com.xwiki.projectmanagement.openproject.model.Priority;
 import com.xwiki.projectmanagement.openproject.model.Project;
@@ -339,6 +340,44 @@ public interface OpenProjectApiClient
     {
         throw new UnsupportedOperationException(
             "Retrieving versions from project is not supported by this client implementation.");
+    }
+
+    /**
+     * Retrieves the labels of the work packages, which are shared by all the projects of the instance. Only
+     * OpenProject 18.0 and later have labels.
+     *
+     * @param offset the 1-based index of the page of labels to retrieve, for example {@code 1}
+     * @param pageSize the number of labels per page, for example {@code 25}
+     * @param filters the OpenProject filters of the labels, as a JSON array, for example
+     *     {@code [{"name":{"operator":"~","values":["test"]}}]} for the labels whose name contains {@code test}
+     *     (case-insensitively); empty for all the labels
+     * @return the labels matching the filters
+     * @throws ProjectManagementException if the labels couldn't be retrieved, for example because the instance is
+     *     older than OpenProject 18.0
+     * @since 1.6.0
+     */
+    @Unstable
+    default PaginatedResult<Label> getLabels(Integer offset, Integer pageSize, String filters)
+        throws ProjectManagementException
+    {
+        throw new UnsupportedOperationException(
+            "Retrieving the labels is not supported by this client implementation.");
+    }
+
+    /**
+     * Retrieves a single label of the work packages. Only OpenProject 18.0 and later have labels.
+     *
+     * @param id the id of the label, for example {@code 6}
+     * @return the label
+     * @throws ProjectManagementException if the label couldn't be retrieved, for example a
+     *     {@link com.xwiki.projectmanagement.exception.WorkItemRetrievalException} with the status code {@code 404}
+     *     when the label doesn't exist or the instance is older than OpenProject 18.0
+     * @since 1.6.0
+     */
+    @Unstable
+    default Label getLabel(Integer id) throws ProjectManagementException
+    {
+        throw new UnsupportedOperationException("Retrieving a label is not supported by this client implementation.");
     }
 
     /**

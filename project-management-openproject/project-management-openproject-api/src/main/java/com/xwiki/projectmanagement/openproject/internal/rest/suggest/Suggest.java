@@ -94,6 +94,8 @@ public class Suggest extends XWikiResource
 
     private static final String VERSIONS = "versions";
 
+    private static final String LABELS = "labels";
+
     private static final String WORK_PACKAGE_TYPE_PROPERTY = "type";
 
     private static final String WORK_PACKAGE_SUBJECT_PROPERTY = "subject";
@@ -201,6 +203,9 @@ public class Suggest extends XWikiResource
                 break;
             case VERSIONS:
                 response = getVersionsSuggestions(openProjectApiClient, lowerSearch, pageSize, selectedId, projects);
+                break;
+            case LABELS:
+                response = LabelSuggestions.get(openProjectApiClient, lowerSearch, pageSize, selectedId);
                 break;
             default:
                 response = Collections.emptyList();
