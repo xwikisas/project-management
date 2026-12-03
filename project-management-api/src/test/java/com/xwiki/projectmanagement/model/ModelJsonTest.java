@@ -73,12 +73,14 @@ class ModelJsonTest
         WorkItem workItem = new WorkItem();
         workItem.setIdentifier(new Linkable("42", URL));
         workItem.setStatus("open");
-        workItem.setLabels(List.of("bug"));
+        workItem.setLabels(List.of(new Linkable("bug", URL)));
         workItem.putEntry("customField", "custom value");
 
         assertEquals("custom value", workItem.getMapEntries().get("customField"));
         assertEquals(Map.of(WorkItem.KEY_IDENTIFIER, Map.of(Linkable.KEY_VALUE, "42", Linkable.KEY_LOCATION, URL),
-            WorkItem.KEY_STATUS, "open", WorkItem.KEY_LABELS, List.of("bug"), "customField", "custom value"),
+            WorkItem.KEY_STATUS, "open",
+            WorkItem.KEY_LABELS, List.of(Map.of(Linkable.KEY_VALUE, "bug", Linkable.KEY_LOCATION, URL)),
+            "customField", "custom value"),
             this.objectMapper.readValue(this.objectMapper.writeValueAsString(workItem), Map.class));
     }
 
@@ -99,6 +101,7 @@ class ModelJsonTest
         WorkItem workItem = new WorkItem();
         workItem.setIdentifier(new Linkable("42", URL));
         workItem.setAssignees(List.of(new Linkable("John", URL), new Linkable("Jane", URL)));
+        workItem.setLabels(List.of(new Linkable("bug", URL)));
         workItem.setStartDate(new Date(1719110400000L));
         workItem.setProgress(50);
         workItem.setResolved(true);
@@ -108,12 +111,23 @@ class ModelJsonTest
 
         assertEquals(new Linkable("42", URL), deserialized.getIdentifier());
         assertEquals(List.of(new Linkable("John", URL), new Linkable("Jane", URL)), deserialized.getAssignees());
+        assertEquals(List.of(new Linkable("bug", URL)), deserialized.getLabels());
         assertEquals(new Date(1719110400000L), deserialized.getStartDate());
         assertEquals(50, deserialized.getProgress());
         assertTrue(deserialized.isResolved());
         assertNull(deserialized.getSummary());
         assertNull(deserialized.getDueDate());
         assertNull(deserialized.getCreator());
+    }
+
+    @Test
+    void workItemLabelsGivenByName()
+    {
+        // Some clients give the labels by their name only.
+        WorkItem workItem = new WorkItem();
+        workItem.put(WorkItem.KEY_LABELS, List.of("bug", "ui"));
+
+        assertEquals(List.of(new Linkable("bug", null), new Linkable("ui", null)), workItem.getLabels());
     }
 
     @Test

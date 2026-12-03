@@ -23,6 +23,7 @@ import java.net.HttpURLConnection;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -57,8 +58,8 @@ import com.xwiki.projectmanagement.source.WorkItemName;
  * its name, ignoring the case;</li>
  * <li>the other names are matched exactly but ignoring the case: a version by its name, among the versions of the
  * projects the filters are restricted to, or among all the versions when the filters aren't restricted to some
- * projects; a status, a type or a priority by its name; a user by its full name (the current user, {@code me}, being
- * a keyword written without quotes, it's never a name);</li>
+ * projects; a status, a type, a priority or a label by its name; a user by its full name (the current user,
+ * {@code me}, being a keyword written without quotes, it's never a name);</li>
  * <li>a name matching no resource, or several (except for the versions of several filtered projects), is an error,
  * naming the property and the value;</li>
  * <li>the names of the other properties (for example the text of a custom field) are kept as text, and the values
@@ -81,8 +82,8 @@ public final class OpenProjectFilterValueResolver
     private static final Pattern PROJECT_IDENTIFIER = Pattern.compile("[A-Za-z0-9_-]+");
 
     /**
-     * The maximum number of projects or users whose name contains the searched name, among which the ones having
-     * exactly this name are picked.
+     * The maximum number of projects, users or labels whose name contains the searched name, among which the ones
+     * having exactly this name are picked.
      */
     private static final int NAME_SEARCH_PAGE_SIZE = 1000;
 
@@ -113,7 +114,8 @@ public final class OpenProjectFilterValueResolver
 
     private static final Map<String, Kind> FILTER_VALUE_TYPE_KINDS = Map.of(
         OpenProjectWorkItemFields.VERSION_FILTER_VALUE_TYPE, Kind.VERSION,
-        "[]User", Kind.USER);
+        "[]User", Kind.USER,
+        OpenProjectWorkItemFields.LABEL_FILTER_VALUE_TYPE, Kind.LABEL);
 
     private final OpenProjectApiClient client;
 
@@ -125,7 +127,10 @@ public final class OpenProjectFilterValueResolver
 
     private final Map<String, Project> projects = new HashMap<>();
 
-    private final Map<String, String> resolvedUsers = new HashMap<>();
+    /**
+     * The ids of the users and of the labels already resolved, by kind and name.
+     */
+    private final Map<Kind, Map<String, String>> resolvedNames = new EnumMap<>(Kind.class);
 
     /**
      * The kinds of OpenProject resources that a filter value can name.
@@ -137,7 +142,8 @@ public final class OpenProjectFilterValueResolver
         STATUS("status", "statuses"),
         TYPE("type", "types"),
         PRIORITY("priority", "priorities"),
-        USER("user", "users");
+        USER("user", "users"),
+        LABEL("label", "labels");
 
         private final String label;
 
@@ -248,6 +254,11 @@ public final class OpenProjectFilterValueResolver
             return null;
         }
         WorkPackageField field = this.fields.getField(property);
+        if (field == null) {
+            // The property can also be named after the OpenProject filter of the field (for example label for the
+            // labels field).
+            field = this.fields.getField(this.fields.getFilterProperty(property));
+        }
         return getKind(property, field == null ? null : field.getFilterValueType());
     }
 
@@ -360,8 +371,11 @@ public final class OpenProjectFilterValueResolver
             case PROJECT:
                 return Collections.singletonList(String.valueOf(findProject(property, name).getId()));
             case USER:
-                return Collections.singletonList(
-                    getCached(this.resolvedUsers, name, () -> resolveUserName(property, name)));
+                return Collections.singletonList(getCached(getResolvedNames(kind), name,
+                    () -> resolveUserName(property, name)));
+            case LABEL:
+                return Collections.singletonList(getCached(getResolvedNames(kind), name,
+                    () -> resolveLabelName(property, name)));
             case VERSION:
                 return resolveVersionName(property, name, projectIds);
             default:
@@ -435,6 +449,21 @@ public final class OpenProjectFilterValueResolver
     {
         return getSingleId(Kind.USER, property, name,
             getItems(this.client.getUsers(1, NAME_SEARCH_PAGE_SIZE, getNameFilter(name))));
+    }
+
+    private Map<String, String> getResolvedNames(Kind kind)
+    {
+        return this.resolvedNames.computeIfAbsent(kind, key -> new HashMap<>());
+    }
+
+    /**
+     * Looks the label up among the labels whose name contains it, since OpenProject can't filter the labels on their
+     * exact name; there are usually few of them.
+     */
+    private String resolveLabelName(String property, String name) throws ProjectManagementException
+    {
+        return getSingleId(Kind.LABEL, property, name,
+            getItems(this.client.getLabels(1, NAME_SEARCH_PAGE_SIZE, getNameFilter(name))));
     }
 
     private List<String> resolveVersionName(String property, String name, Set<String> projectIds)

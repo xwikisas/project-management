@@ -74,7 +74,8 @@ public final class WorkPackageFieldDescriptors
         OpenProjectWorkItemFields.VERSION_FILTER_VALUE_TYPE, "versions",
         "[]User", "users",
         "[]Project", "projects",
-        "[]WorkPackage", "id");
+        "[]WorkPackage", "id",
+        OpenProjectWorkItemFields.LABEL_FILTER_VALUE_TYPE, "labels");
 
     /**
      * The names of the supported operators, by filter.

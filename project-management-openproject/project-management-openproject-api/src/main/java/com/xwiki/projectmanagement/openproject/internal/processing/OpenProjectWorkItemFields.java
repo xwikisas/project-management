@@ -72,6 +72,13 @@ public final class OpenProjectWorkItemFields
     public static final String VERSION_FILTER_VALUE_TYPE = "[]Version";
 
     /**
+     * The type of the values of a filter on labels (OpenProject 18.0 and later).
+     *
+     * @since 1.6.0
+     */
+    public static final String LABEL_FILTER_VALUE_TYPE = "[]Label";
+
+    /**
      * The field holding the target version of the work packages before OpenProject supported several target
      * versions.
      */

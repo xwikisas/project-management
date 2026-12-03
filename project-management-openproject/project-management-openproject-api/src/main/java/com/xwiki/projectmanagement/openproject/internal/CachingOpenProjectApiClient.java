@@ -33,6 +33,7 @@ import com.xwiki.projectmanagement.exception.ProjectManagementException;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.model.BaseOpenProjectObject;
+import com.xwiki.projectmanagement.openproject.model.Label;
 import com.xwiki.projectmanagement.openproject.model.News;
 import com.xwiki.projectmanagement.openproject.model.Priority;
 import com.xwiki.projectmanagement.openproject.model.Project;
@@ -347,6 +348,31 @@ public class CachingOpenProjectApiClient implements OpenProjectApiClient
     {
         // Cached by WorkPackageFieldsCache, for all the users of the instance.
         return client.getMultiValueWorkPackageFields(fieldKeys);
+    }
+
+    @Override
+    public PaginatedResult<Label> getLabels(Integer offset, Integer pageSize, String filters)
+        throws ProjectManagementException
+    {
+        String cacheKey = getCacheKey("labels", offset, pageSize, filters, "");
+        PaginatedResult<Label> result = (PaginatedResult<Label>) cache.get(cacheKey);
+        if (result == null) {
+            result = client.getLabels(offset, pageSize, filters);
+            cache.set(cacheKey, result);
+        }
+        return result;
+    }
+
+    @Override
+    public Label getLabel(Integer id) throws ProjectManagementException
+    {
+        String cacheKey = getCacheKey(String.format("label/%d", id), null, null, "", "");
+        PaginatedResult<Label> result = (PaginatedResult<Label>) cache.get(cacheKey);
+        if (result == null) {
+            result = new PaginatedResult<>(List.of(client.getLabel(id)), 0, 1, 1);
+            cache.set(cacheKey, result);
+        }
+        return result.getItems().get(0);
     }
 
     @Override

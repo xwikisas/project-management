@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import javax.inject.Provider;
@@ -57,6 +58,7 @@ import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccess;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessResult;
 import com.xwiki.projectmanagement.openproject.model.BaseOpenProjectObject;
+import com.xwiki.projectmanagement.openproject.model.Label;
 import com.xwiki.projectmanagement.openproject.model.Priority;
 import com.xwiki.projectmanagement.openproject.model.Project;
 import com.xwiki.projectmanagement.openproject.model.Status;
@@ -429,6 +431,40 @@ class SuggestTest
     }
 
     @Test
+    void getSuggestionsForLabels() throws ProjectManagementException
+    {
+        Label testNeeded = createLabel(6, "testneeded");
+        Label flickering = createLabel(7, "flickering");
+        Label uiTestNeeded = createLabel(8, "UI-TestNeeded");
+        when(this.openProjectApiClient.getLabel(7)).thenReturn(flickering);
+        when(this.openProjectApiClient.getLabels(1, PAGE_SIZE, nameFilter("test")))
+            .thenReturn(new PaginatedResult<>(List.of(testNeeded, uiTestNeeded), 1, PAGE_SIZE, 2));
+
+        // The selected label is suggested first, whatever the search, then the labels whose name contains the search,
+        // as searched by OpenProject (ignoring the case).
+        Response response = suggest.getSuggestions(WIKI, INSTANCE, "labels", "Test", PAGE_SIZE, "7", null);
+
+        verifySuccessResponse(response, List.of(flickering, testNeeded, uiTestNeeded));
+    }
+
+    @Test
+    void getSuggestionsForLabelsWhenSelectedLabelIsNotFound() throws ProjectManagementException
+    {
+        when(this.openProjectApiClient.getLabel(7)).thenThrow(new WorkItemRetrievalException("Not found", 404));
+        List<Label> labels = IntStream.range(0, PAGE_SIZE).mapToObj(id -> createLabel(id, "label" + id))
+            .collect(Collectors.toList());
+        when(this.openProjectApiClient.getLabels(1, PAGE_SIZE, "")).thenReturn(new PaginatedResult<>(labels, 1,
+            PAGE_SIZE, 50));
+
+        Response response = suggest.getSuggestions(WIKI, INSTANCE, "labels", "", PAGE_SIZE, "7", null);
+
+        // A label that doesn't exist anymore isn't suggested. Some labels aren't in the full page of found labels, and
+        // could have the name of a found one: the found labels are written by id.
+        assertEquals(Response.Status.OK.getStatusCode(), response.getStatus());
+        assertEquals(labels.stream().map(SuggestTest::suggestion).collect(Collectors.toList()), response.getEntity());
+    }
+
+    @Test
     void getSuggestionsForVersionsOfProjectsWhenTheProjectsFail() throws ProjectManagementException
     {
         when(this.openProjectApiClient.getVersions()).thenReturn(new PaginatedResult<>(List.of(), 0, 0, 0));
@@ -749,6 +785,15 @@ class SuggestTest
         version.setName(name);
         version.setSelf(new Linkable(name, "location" + id));
         return version;
+    }
+
+    private static Label createLabel(int id, String name)
+    {
+        Label label = new Label();
+        label.setId(id);
+        label.setName(name);
+        label.setSelf(new Linkable(name, "location" + id));
+        return label;
     }
 
     private static Version createVersion(int id, String name, String projectName)

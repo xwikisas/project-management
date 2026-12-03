@@ -66,6 +66,7 @@ import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.auth.BearerTokenAuthenticator;
 import com.xwiki.projectmanagement.openproject.model.BaseOpenProjectObject;
 import com.xwiki.projectmanagement.openproject.model.ColoredOpenProjectObject;
+import com.xwiki.projectmanagement.openproject.model.Label;
 import com.xwiki.projectmanagement.openproject.model.News;
 import com.xwiki.projectmanagement.openproject.model.Priority;
 import com.xwiki.projectmanagement.openproject.model.Project;
@@ -162,12 +163,12 @@ class DefaultOpenProjectApiClientTest
 
         // The filters of the global work package queries are read from the same response.
         assertEquals(List.of("customField5", "customField10", "customField20", "estimatedTime", "id", "responsible",
-            "subject", "targetVersion", "observedInVersion", "startDate"),
+            "subject", "targetVersion", "observedInVersion", "startDate", "label"),
             ((WorkPackageFieldsResult) result).getFilterKeys());
 
         // Only the columns holding a property are fields, not the relation columns.
         assertEquals(List.of("id", "subject", "responsible", "category", "targetVersions", "observedInVersions",
-            "estimatedTime", "startDate", "customField20", "customField10", "customField5"),
+            "estimatedTime", "startDate", "customField20", "customField10", "customField5", "labels"),
             fields.stream().map(WorkPackageField::getKey).collect(Collectors.toList()));
 
         WorkPackageField targetVersions = fields.get(4);
@@ -191,6 +192,15 @@ class DefaultOpenProjectApiClientTest
         assertTrue(labels.isCustomField());
 
         assertEquals("[1]String", fields.get(9).getFilterValueType());
+
+        // The labels of OpenProject 18.0 are filtered by their ids, with a filter named in the singular.
+        WorkPackageField nativeLabels = fields.get(11);
+        assertEquals("Labels", nativeLabels.getName());
+        assertEquals("label", nativeLabels.getFilterKey());
+        assertEquals("[]Label", nativeLabels.getFilterValueType());
+        assertEquals(List.of("=", "!", "*", "!*"), nativeLabels.getFilterOperators());
+        assertTrue(nativeLabels.isSortable());
+        assertFalse(nativeLabels.isCustomField());
 
         // A date filter also has operators taking a number of days, e.g. "in less than N days": it takes dates.
         WorkPackageField startDate = fields.get(7);
@@ -424,6 +434,49 @@ class DefaultOpenProjectApiClientTest
             List.of("First User", "Second User"),
             String.format("%s/users/%%s", OPEN_PROJECT_CONNECTION_URL)
         );
+    }
+
+    @Test
+    void getLabelsParsesResponse() throws Exception
+    {
+        when(this.response.body()).thenReturn("{\"_type\":\"Collection\",\"total\":3,\"count\":2,"
+            + "\"pageSize\":2,\"offset\":1,\"_embedded\":{\"elements\":["
+            + "{\"_type\":\"Label\",\"id\":6,\"name\":\"testneeded\","
+            + "\"_links\":{\"self\":{\"href\":\"/api/v3/labels/6\",\"title\":\"testneeded\"}}},"
+            + "{\"_type\":\"Label\",\"id\":8,\"name\":\"flickering\","
+            + "\"_links\":{\"self\":{\"href\":\"/api/v3/labels/8\",\"title\":\"flickering\"}}}]}}");
+
+        PaginatedResult<Label> labels = this.openProjectApiClient.getLabels(1, 2,
+            "[{\"name\":{\"operator\":\"~\",\"values\":[\"test\"]}}]");
+
+        assertEquals(3, labels.getTotalItems());
+        assertEquals(List.of(6, 8), labels.getItems().stream().map(Label::getId).collect(Collectors.toList()));
+        assertEquals(List.of("testneeded", "flickering"),
+            labels.getItems().stream().map(Label::getName).collect(Collectors.toList()));
+        // The labels have no page of their own in OpenProject, only the administration page listing them.
+        assertEquals(OPEN_PROJECT_CONNECTION_URL + "/admin/labels", labels.getItems().get(0).getSelf().getLocation());
+
+        ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(this.client).send(captor.capture(), any(HttpResponse.BodyHandler.class));
+        assertEquals("/api/v3/labels", captor.getValue().uri().getPath());
+        assertThat(captor.getValue().uri().getQuery(),
+            containsString("filters=[{\"name\":{\"operator\":\"~\",\"values\":[\"test\"]}}]"));
+    }
+
+    @Test
+    void getLabelParsesResponse() throws Exception
+    {
+        when(this.response.body()).thenReturn("{\"_type\":\"Label\",\"id\":6,\"name\":\"testneeded\","
+            + "\"_links\":{\"self\":{\"href\":\"/api/v3/labels/6\",\"title\":\"testneeded\"}}}");
+
+        Label label = this.openProjectApiClient.getLabel(6);
+
+        assertEquals(6, label.getId());
+        assertEquals("testneeded", label.getName());
+        assertEquals(OPEN_PROJECT_CONNECTION_URL + "/admin/labels", label.getSelf().getLocation());
+        ArgumentCaptor<HttpRequest> captor = ArgumentCaptor.forClass(HttpRequest.class);
+        verify(this.client).send(captor.capture(), any(HttpResponse.BodyHandler.class));
+        assertEquals("/api/v3/labels/6", captor.getValue().uri().getPath());
     }
 
     @Test

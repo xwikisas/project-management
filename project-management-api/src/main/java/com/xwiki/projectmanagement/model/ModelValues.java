@@ -41,7 +41,10 @@ final class ModelValues
 
     static Linkable toLinkable(Object value)
     {
-        if (value instanceof Map && !(value instanceof Linkable)) {
+        if (value instanceof String) {
+            // A value given by its name only, for example a label of the test client.
+            return new Linkable((String) value, null);
+        } else if (value instanceof Map && !(value instanceof Linkable)) {
             Linkable linkable = new Linkable();
             ((Map<?, ?>) value).forEach((key, entryValue) -> linkable.put(String.valueOf(key), entryValue));
             return linkable;

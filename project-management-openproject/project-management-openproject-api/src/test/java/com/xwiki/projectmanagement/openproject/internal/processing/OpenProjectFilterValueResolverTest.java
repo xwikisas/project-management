@@ -31,6 +31,7 @@ import com.xwiki.projectmanagement.exception.WorkItemRetrievalException;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.model.BaseOpenProjectObject;
+import com.xwiki.projectmanagement.openproject.model.Label;
 import com.xwiki.projectmanagement.openproject.model.Priority;
 import com.xwiki.projectmanagement.openproject.model.Project;
 import com.xwiki.projectmanagement.openproject.model.Status;
@@ -72,7 +73,10 @@ class OpenProjectFilterValueResolverTest
         field("customField4", "Reviewer", "customField4", "[]User", List.of()),
         // A version custom field, whose filter doesn't match the versions having a status.
         field("customField9", "Found in", "customField9", OpenProjectWorkItemFields.VERSION_FILTER_VALUE_TYPE,
-            List.of("=", "&=", "!", "*", "!*"))));
+            List.of("=", "&=", "!", "*", "!*")),
+        // The labels of OpenProject 18.0, filtered by the label filter (singular).
+        field("labels", "Labels", "label", OpenProjectWorkItemFields.LABEL_FILTER_VALUE_TYPE,
+            List.of("=", "!", "*", "!*"))));
 
     private final OpenProjectFilterValueResolver resolver =
         new OpenProjectFilterValueResolver(this.client, this.fields);
@@ -103,6 +107,9 @@ class OpenProjectFilterValueResolverTest
             project(20, "demo-1", "Demo"), project(21, "demo-2", "Demo")));
         when(this.client.getUsers(eq(1), anyInt(), anyString())).thenReturn(result(
             resource(new User(), 5, "John Doe"), resource(new User(), 6, "John Doe Junior")));
+        // OpenProject returns the labels whose name contains the searched one.
+        when(this.client.getLabels(eq(1), anyInt(), anyString())).thenReturn(result(
+            resource(new Label(), 6, "testneeded"), resource(new Label(), 7, "testneeded-ui")));
     }
 
     @Test
@@ -308,6 +315,32 @@ class OpenProjectFilterValueResolverTest
             new LiveDataQuery.Filter("creator", "equals", name("Jane Doe")));
         assertFails("The name [demo] of the filter on [project] matches several OpenProject projects, whose ids are "
             + "[20, 21]: use one of these ids instead.", new LiveDataQuery.Filter("project", "equals", name("demo")));
+    }
+
+    @Test
+    void resolveLabelsByTheirExactName() throws Exception
+    {
+        LiveDataQuery.Filter labels = new LiveDataQuery.Filter("labels", "=", name("TestNeeded"));
+        labels.getConstraints().add(new LiveDataQuery.Constraint(name("testneeded"), "!"));
+
+        assertEquals(List.of("labels = 6", "labels ! 6"), toStrings(this.resolver.resolve(List.of(labels))));
+        // The same name is looked up once, whatever its case.
+        verify(this.client, times(1)).getLabels(eq(1), anyInt(), anyString());
+    }
+
+    @Test
+    void resolveLabelsFilteredByTheNameOfTheirOpenProjectFilter() throws Exception
+    {
+        // A query can name the property after the OpenProject filter (label), as in the URLs of OpenProject.
+        assertEquals(List.of("label = 6"), toStrings(this.resolver.resolve(
+            List.of(new LiveDataQuery.Filter("label", "=", name("TestNeeded"))))));
+    }
+
+    @Test
+    void resolveFailsOnAnUnknownLabel()
+    {
+        assertFails(String.format(NOT_FOUND, "The OpenProject label [test] of the filter on [labels]"),
+            new LiveDataQuery.Filter("labels", "=", name("test")));
     }
 
     @Test
