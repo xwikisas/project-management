@@ -19,6 +19,7 @@
  */
 package com.xwiki.projectmanagement.openproject.internal.listener;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -29,6 +30,7 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.inject.Singleton;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.xwiki.bridge.event.DocumentCreatedEvent;
 import org.xwiki.component.annotation.Component;
@@ -53,7 +55,9 @@ import com.xwiki.projectmanagement.relations.store.ProjectManagementRelation;
 
 /**
  * Listener responsible with detecting when a OP space is being created. It will find the closest Relation object and
- * update the macros with the instance value.
+ * update the OpenProject macros of the created page: they use the OpenProject instance of the relation, and they show
+ * the work packages of its project (see {@link ProjectMacroRestrictor}), unless they already select the work packages
+ * of some projects or list work packages.
  *
  * @version $Id$
  * @since 1.2.0
@@ -70,7 +74,8 @@ public class OpenProjectSpaceCreatingListener extends AbstractEventListener
 
     private static final String OPENPROJECT = "openproject";
 
-    private static final Set<String> UPDATABLE_MACROS = Set.of(OPENPROJECT, "openprojectchart", "openprojectcalendar");
+    private static final Set<String> UPDATABLE_MACROS =
+        Set.of(OPENPROJECT, ProjectMacroRestrictor.CHART_MACRO, "openprojectcalendar");
 
     @Inject
     @Named("iterative")
@@ -81,6 +86,9 @@ public class OpenProjectSpaceCreatingListener extends AbstractEventListener
 
     @Inject
     private RelationsManager relationsManager;
+
+    @Inject
+    private ProjectMacroRestrictor projectMacroRestrictor;
 
     @Inject
     private Logger logger;
@@ -106,26 +114,31 @@ public class OpenProjectSpaceCreatingListener extends AbstractEventListener
         try {
             ProjectManagementRelation relation =
                 relationsManager.getClientRelation(document.getDocumentReference(), OPENPROJECT, true);
-            String instance = relation.getClientParamsMap().get(INSTANCE);
-            if (instance == null) {
+            if (relation == null) {
                 return;
             }
-            findAndUpdateOPMacros(document, instance);
+            String instance = relation.getClientParamsMap().get(INSTANCE);
+            String project = StringUtils.trimToNull(relation.getProject());
+            if (instance == null && project == null) {
+                return;
+            }
+            findAndUpdateOPMacros(document, instance, project);
             document.removeXObject(spaceMarker);
             document.setMetaDataDirty(false);
             document.setContentDirty(false);
             context.getWiki().saveDocument(document, context);
         } catch (XWikiException | JsonProcessingException | MacroExecutionException
                  | ComponentLookupException e) {
-            logger.error("Failed to set the INSTANCE parameter of the OpenProject macros in [{}].",
+            logger.error("Failed to set the OpenProject instance and project of the OpenProject macros in [{}].",
                 document.getDocumentReference(), e);
         }
     }
 
-    private void findAndUpdateOPMacros(XWikiDocument document, String instance)
+    private void findAndUpdateOPMacros(XWikiDocument document, String instance, String project)
         throws MacroExecutionException, ComponentLookupException, XWikiException
     {
         Stack<MacroBlock> modifiedMacros = new Stack<>();
+        List<MacroBlock> macrosToRestrict = new ArrayList<>();
         AtomicBoolean macroUpdated = new AtomicBoolean(false);
         XDOM documentXDOM = document.getXDOM();
         macroBlockFinder.find(documentXDOM, document.getSyntax(), (macroBlock -> {
@@ -133,10 +146,21 @@ public class OpenProjectSpaceCreatingListener extends AbstractEventListener
             if (!UPDATABLE_MACROS.contains(macroBlock.getId())) {
                 return MacroBlockFinder.Lookup.CONTINUE;
             }
-            macroBlock.setParameter(INSTANCE, instance);
-            macroUpdated.set(true);
+            if (instance != null) {
+                macroBlock.setParameter(INSTANCE, instance);
+                macroUpdated.set(true);
+            }
+            if (project != null) {
+                macrosToRestrict.add(macroBlock);
+            }
             return MacroBlockFinder.Lookup.CONTINUE;
         }));
+        // The content is set once the macros are found, since it replaces the macro blocks.
+        for (MacroBlock macroBlock : macrosToRestrict) {
+            if (this.projectMacroRestrictor.restrict(macroBlock, project)) {
+                macroUpdated.set(true);
+            }
+        }
         if (!macroUpdated.get()) {
             return;
         }

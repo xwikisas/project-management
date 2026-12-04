@@ -36,6 +36,23 @@
     <xwiki.jacoco.instructionRatio>0.88</xwiki.jacoco.instructionRatio>
     <xwiki.extension.namespaces>{root}</xwiki.extension.namespaces>
   </properties>
+  <dependencyManagement>
+    <dependencies>
+      <!-- XWiki Pro Commons depends on an older XWiki Rendering than the supported XWiki version, whose rendering
+        components (e.g. the xwiki/2.1 parser used by the tests) don't work with the older API. Use the rendering of
+        the supported XWiki version, which is the one installed in XWiki. -->
+      <dependency>
+        <groupId>org.xwiki.rendering</groupId>
+        <artifactId>xwiki-rendering-api</artifactId>
+        <version>${rendering.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.xwiki.rendering</groupId>
+        <artifactId>xwiki-rendering-transformation-macro</artifactId>
+        <version>${rendering.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
   <dependencies>
     <dependency>
       <groupId>com.xwiki.projectmanagement</groupId>
@@ -83,6 +100,12 @@
       <artifactId>xwiki-platform-test-oldcore</artifactId>
       <version>${platform.version}</version>
       <type>pom</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.xwiki.platform</groupId>
+      <artifactId>xwiki-platform-test-page</artifactId>
+      <version>${platform.version}</version>
       <scope>test</scope>
     </dependency>
     <dependency>
