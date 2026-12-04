@@ -40,8 +40,9 @@
     $escapetool.xml($parameter.key)="$!escapetool.xml($parameter.value)"
   #end
 >
-## Leaving the connection empty makes the macro use the default connection. On an OpenProject dashboard, the macro
-## uses the connection selected on the dashboard instead, which has its own option.
+## Leaving the connection empty makes the macro use the default connection. With several connections, the macro names
+## its connection instead, and instanceParameter.js removes this option once a connection is selected. On an
+## OpenProject dashboard, the macro uses the connection selected on the dashboard instead, which has its own option.
 #if (!$services.openproject.isDashboardContext())
   #if ("$!defaultConnection" != '')
     #set ($emptyLabel = $services.localization.render('openproject.instance.defaultConnection', [$defaultConnection]))

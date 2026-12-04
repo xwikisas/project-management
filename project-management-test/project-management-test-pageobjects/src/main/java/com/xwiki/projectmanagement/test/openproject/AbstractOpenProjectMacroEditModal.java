@@ -380,13 +380,18 @@ public abstract class AbstractOpenProjectMacroEditModal extends MacroDialogEditM
     }
 
     /**
-     * @return the label of the selected OpenProject connection, e.g. the default connection
+     * @return the label of the selected OpenProject connection, e.g. the default connection, once the connection to
+     *     preselect is known
      * @since 1.4.0
      */
     public String getSelectedInstance()
     {
         selectParameterTab(INSTANCE_PARAMETER);
-        return new Select(getMacroParameterInput(INSTANCE_PARAMETER)).getFirstSelectedOption().getText().trim();
+        WebElement instance = getMacroParameterInput(INSTANCE_PARAMETER);
+        // With several connections, the connection of the link of the page to an OpenProject project is preselected
+        // once it's known.
+        getDriver().waitUntilCondition(driver -> "true".equals(instance.getAttribute("data-connection-ready")));
+        return new Select(instance).getFirstSelectedOption().getText().trim();
     }
 
     /**
