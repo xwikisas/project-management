@@ -45,14 +45,17 @@
   #set ($notAuthorizedMessage = "$!services.openproject.getNotAuthorizedMessage($request.connection, 'html/5.0')")
   #jsonResponse({'notAuthorizedMessage': $notAuthorizedMessage})
 #elseif ($xcontext.action == 'get')
-  ## The default connection is only given to the users who can edit the document whose editor needs it.
+  ## The default connection and the number of connections are only given to the users who can edit the document whose
+  ## editor needs them.
   #set ($documentReference = $services.model.resolveDocument("$!request.document"))
   #set ($documentName = $services.model.serialize($documentReference, 'default'))
   #set ($defaultConnection = '')
+  #set ($connectionCount = 0)
   #if ("$!request.document" != '' &amp;&amp; $xwiki.hasAccessLevel('edit', $xcontext.user, $documentName))
     #set ($defaultConnection = "$!services.openproject.getDefaultConnectionName()")
+    #set ($connectionCount = $services.openproject.getConnectionOptions().size())
   #end
-  #jsonResponse({'defaultConnection': $defaultConnection})
+  #jsonResponse({'defaultConnection': $defaultConnection, 'connectionCount': $connectionCount})
 #end
 {{/velocity}}</content>
   <object>
@@ -158,9 +161,11 @@ require(['deferred!ckeditor', 'jquery', 'pageRelation', 'xwiki-l10n!openproject.
   // The id (e.g. 157) or the key (e.g. PROJ-42) of a work package, as the work package picker of the macro editor
   // (workItemList.js) and OpenProjectClient#isWorkPackageIdOrKey check it.
   const ID_OR_KEY = /^(\d+|[A-Za-z][A-Za-z0-9_]*-\d+)$/;
-  // The instance parameter of the inserted macros is left out when the work packages come from the default connection,
-  // so that the macros follow the default connection, as when they are inserted from the macro dialog.
-  const search = function (text, callback, instance, isDefaultConnection) {
+  // The instance parameter of the inserted macros is left out when the work packages come from the only connection, so
+  // that the macros follow the default connection, which it becomes when other connections are added. With several
+  // connections, the macros name theirs, so that changing the default connection doesn't change what they display, as
+  // when they are inserted from the macro dialog.
+  const search = function (text, callback, instance, omitInstance) {
     let cfg = { query: { filters: [{ property: "summary", constraints: [{ operator: "contains", value: text }] }] } };
     const searchURL = XWiki.contextPath + '/rest/wikis/' + XWiki.currentWiki + '/projectmanagement/openproject/workitems';
     // The search of the subjects doesn't match the ids: the work package whose id or key is typed is looked up too, as
@@ -197,7 +202,7 @@ require(['deferred!ckeditor', 'jquery', 'pageRelation', 'xwiki-l10n!openproject.
                 name: 'openproject',
                 inline: 'enforce',
                 parameters: {
-                  ...(isDefaultConnection ? {} : {instance}),
+                  ...(omitInstance ? {} : {instance}),
                   source: 'list',
                   displayer: 'inline'
                 },
@@ -266,31 +271,35 @@ require(['deferred!ckeditor', 'jquery', 'pageRelation', 'xwiki-l10n!openproject.
     }
     return markerPromise;
   };
-  let defaultConnectionPromise;
-  // The default connection is resolved by the server (e.g. it is the only connection when there is a single one). It is
-  // fetched at runtime (once per page load), from the content of this page, because the skin extension is cached by the
-  // browser.
-  const getDefaultConnection = function () {
-    if (!defaultConnectionPromise) {
+  let connectionsPromise;
+  // The default connection, resolved by the server (e.g. it is the only connection when there is a single one), and the
+  // number of connections. They are fetched at runtime (once per page load), from the content of this page, because the
+  // skin extension is cached by the browser.
+  const getConnections = function () {
+    if (!connectionsPromise) {
       const pluginReference = XWiki.Model.resolve('OpenProject.Code.CKEditorPlugin', XWiki.EntityType.DOCUMENT,
         XWiki.currentDocument.documentReference);
-      // The default connection is only given to the users who can edit the current document.
+      // The connections are only given to the users who can edit the current document.
       const url = new XWiki.Document(pluginReference).getURL('get', $.param({
         outputSyntax: 'plain',
         document: XWiki.Model.serialize(XWiki.currentDocument.documentReference)
       }));
-      defaultConnectionPromise = Promise.resolve($.getJSON(url))
-        .then(config =&gt; typeof config?.defaultConnection === 'string' ? config.defaultConnection : '')
+      connectionsPromise = Promise.resolve($.getJSON(url))
+        .then(config =&gt; ({
+          defaultConnection: typeof config?.defaultConnection === 'string' ? config.defaultConnection : '',
+          connectionCount: Number.isInteger(config?.connectionCount) ? config.connectionCount : 0
+        }))
         .catch(error =&gt; {
           // The failure isn't cached, so that the next search tries again.
-          defaultConnectionPromise = null;
+          connectionsPromise = null;
           throw error;
         });
     }
-    return defaultConnectionPromise;
+    return connectionsPromise;
   };
   // The work packages are searched in the OpenProject connection of the page relation (e.g. the pages of an OpenProject
-  // space), or else in the default connection. The promise is rejected when the connection can't be determined.
+  // space), or else in the default connection. The inserted macros name their connection, except when it is the only one
+  // (see search). The promise is rejected when the connection can't be determined.
   const getConnection = function () {
     return Promise.resolve(pageRelation.get())
       .catch(xhr =&gt; {
@@ -305,8 +314,8 @@ require(['deferred!ckeditor', 'jquery', 'pageRelation', 'xwiki-l10n!openproject.
         if (typeof instance === 'string' &amp;&amp; instance.trim()) {
           return {instance};
         }
-        return getDefaultConnection()
-          .then(defaultConnection =&gt; defaultConnection ? {instance: defaultConnection, isDefault: true} : null);
+        return getConnections().then(({defaultConnection, connectionCount}) =&gt; defaultConnection
+          ? {instance: defaultConnection, omitInstance: connectionCount === 1} : null);
       });
   };
   // The entry displayed instead of the work packages when there's no connection to search them in, or when it can't be
@@ -401,7 +410,7 @@ require(['deferred!ckeditor', 'jquery', 'pageRelation', 'xwiki-l10n!openproject.
           const text = getSearchText(options.query, marker);
           getConnection().then(connection =&gt; {
             if (connection) {
-              search(text, callback, connection.instance, connection.isDefault);
+              search(text, callback, connection.instance, connection.omitInstance);
             } else {
               callback([getHintItem('noConnection')]);
             }

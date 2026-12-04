@@ -57,18 +57,21 @@ function getPluginCode() {
 
 /**
  * Runs the work package search on a CKEditor instance, in a page linked to the OpenProject connection QA, whose search
- * marker is #.
+ * marker is #, or in a page linked to no project, QA being then the default connection.
  *
  * @param workPackages the work packages of the connection
  * @param access the access of the user to the connection, changed by the test: whether they can read its data
  *     (authorized), whether the searches fail for another reason (failing), the number of times the message telling
  *     why they can't read it was requested (checks), and the number of next requests of this message answered only
  *     when the test calls the functions that they add to heldChecks with the message (held)
+ * @param connectionCount the number of connections, QA being the default one, when the page is linked to no project;
+ *     the page is linked to QA when it's undefined
  * @return the autocomplete of the work package search, once created, with a type(text) method that types the text
  *     after the marker and returns the entries that it opens (null if it doesn't search them), and a newMarker() method
  *     that starts a new search, after a marker typed elsewhere
  */
-function startWorkPackageSearch(workPackages, access = { authorized: true, failing: false, checks: 0 }) {
+function startWorkPackageSearch(workPackages, access = { authorized: true, failing: false, checks: 0 },
+  connectionCount = undefined) {
   // The REST resources: the work packages whose subject contains a text, the work package of an id or key, and the
   // message telling the user why they can't read the data of the connection (rendered by the plugin page).
   const getJSON = (url, data) => {
@@ -95,6 +98,9 @@ function startWorkPackageSearch(workPackages, access = { authorized: true, faili
       const found = workPackages.find((workPackage) => workPackage.identifier.value === id
         || workPackage.key === id.toUpperCase());
       return found ? Promise.resolve(found) : Promise.reject({ status: 404 });
+    }
+    if (url === "/xwiki/bin/get/OpenProject.Code.CKEditorPlugin?outputSyntax=plain&document=Space.Page") {
+      return Promise.resolve({ defaultConnection: CONNECTION, connectionCount });
     }
     if (url.endsWith("/workPackageSearchMarker")) {
       return Promise.resolve({ value: "#" });
@@ -136,7 +142,10 @@ function startWorkPackageSearch(workPackages, access = { authorized: true, faili
       }
     },
   };
-  const pageRelation = { get: () => Promise.resolve({ clientParams: { instance: CONNECTION } }) };
+  const pageRelation = {
+    get: () => connectionCount === undefined ? Promise.resolve({ clientParams: { instance: CONNECTION } })
+      : Promise.reject({ status: 404 }),
+  };
 
   // The text typed in the editor, matched by the autocomplete from the marker, at the same position.
   let typed = "";
@@ -189,6 +198,10 @@ function getEntryIds(entries) {
   return entries.map((entry) => entry.id);
 }
 
+function getInsertedParameters(entries) {
+  return entries.map((entry) => entry.command?.data?.parameters);
+}
+
 function getSuggestions(entries) {
   return entries.map((entry) => ({ value: entry.value, label: entry.label, content: entry.command?.data?.content }));
 }
@@ -233,6 +246,32 @@ describe("the work package search of the WYSIWYG editor", () => {
     // The text that extends a query without match isn't searched, unless it can still be an id.
     expect(getSuggestions(await search.type("1"))).toEqual([{ value: "1501", label: "Login page", content: "AC-2" }]);
     expect(await search.type(" is")).toBeNull();
+  });
+});
+
+describe("the connection of the macros inserted by the work package search of the WYSIWYG editor", () => {
+  it("is the connection of the page relation", async () => {
+    const search = await startWorkPackageSearch([AC_1]);
+
+    expect(getInsertedParameters(await search.type("#Mob"))).toEqual([
+      { instance: CONNECTION, source: "list", displayer: "inline" },
+    ]);
+  });
+
+  it("is left out when it is the only connection", async () => {
+    // The macros follow the default connection, which the only connection becomes when other connections are added.
+    const search = await startWorkPackageSearch([AC_1], undefined, 1);
+
+    expect(getInsertedParameters(await search.type("#Mob"))).toEqual([{ source: "list", displayer: "inline" }]);
+  });
+
+  it("is the default connection when there are several connections", async () => {
+    // The macros keep displaying the same work packages when another connection becomes the default one.
+    const search = await startWorkPackageSearch([AC_1], undefined, 2);
+
+    expect(getInsertedParameters(await search.type("#Mob"))).toEqual([
+      { instance: CONNECTION, source: "list", displayer: "inline" },
+    ]);
   });
 });
 

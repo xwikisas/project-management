@@ -140,10 +140,56 @@ public class OpenProjectCKEditorIT extends AbstractOpenProjectIT
         assertThat(content, containsString("source=\"list\""));
         assertThat(content, not(containsString("instance=")));
 
-        // With several connections and no default one, the search tells what to do, and its entry inserts nothing.
         DocumentReference otherReference = getConnectionReference("CKEditorOtherConnection");
+        String otherConnection = "other";
         try {
-            saveConnection(setup, otherReference, "other");
+            // Adding a connection makes the only one the default connection. With several connections, the inserted
+            // macros name their connection, the default one included, so that changing the default connection doesn't
+            // change what they display.
+            saveConnection(setup, otherReference, otherConnection);
+            setup.deletePage(testReference);
+            setup.createPage(testReference, "");
+            setup.gotoPage(testReference, "edit", "editor=wysiwyg");
+            editPage = new WYSIWYGEditPage();
+            new OpenProjectRichTextArea(new CKEditor("content").waitToLoad().getRichTextArea())
+                .insertWorkPackage(MARKER + "speakers", SUBJECT);
+            editPage.clickSaveAndView();
+            setup.gotoPage(testReference, "edit", "editor=wiki");
+            String connectionParameter = String.format("instance=\"%s\"", CONNECTION_ID);
+            assertThat(new WikiEditPage().getContent(), containsString(connectionParameter));
+
+            // The macro dialog preselects the default connection, instead of an option following it.
+            setup.gotoPage(testReference, "edit", "editor=wysiwyg");
+            editPage = new WYSIWYGEditPage();
+            OpenProjectDirectMacroEditModal modal =
+                new OpenProjectRichTextArea(new CKEditor("content").waitToLoad().getRichTextArea())
+                    .insertMacroWithQuickAction("subprojects", "OpenProject - Subprojects");
+            assertEquals(CONNECTION_ID, modal.getSelectedInstance());
+            modal.clickSubmit();
+            editPage.clickSaveAndView();
+            setup.gotoPage(testReference, "edit", "editor=wiki");
+            content = new WikiEditPage().getContent();
+            assertThat(content, containsString("{{openproject-subprojects " + connectionParameter));
+
+            // On a page linked to an OpenProject project, the macro dialog preselects the connection of the link, as
+            // the work package search does.
+            setup.deletePage(testReference);
+            setup.createPage(testReference, "");
+            setup.addObject(testReference, "ProjectManagement.Code.RelationClass", "client", "openproject",
+                "clientParams", String.format("{\"instance\":\"%s\"}", otherConnection));
+            setup.gotoPage(testReference, "edit", "editor=wysiwyg");
+            editPage = new WYSIWYGEditPage();
+            modal = new OpenProjectRichTextArea(new CKEditor("content").waitToLoad().getRichTextArea())
+                .insertMacroWithQuickAction("subprojects", "OpenProject - Subprojects");
+            assertEquals(otherConnection, modal.getSelectedInstance());
+            modal.clickSubmit();
+            editPage.clickSaveAndView();
+            setup.gotoPage(testReference, "edit", "editor=wiki");
+            assertThat(new WikiEditPage().getContent(),
+                containsString(String.format("{{openproject-subprojects instance=\"%s\"", otherConnection)));
+
+            // With several connections and no default one, the search tells what to do, and its entry inserts
+            // nothing.
             resetDefaultConnection(setup);
             setup.deletePage(testReference);
             setup.createPage(testReference, "");
