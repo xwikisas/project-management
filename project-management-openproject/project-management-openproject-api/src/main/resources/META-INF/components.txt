@@ -15,6 +15,7 @@ com.xwiki.projectmanagement.openproject.internal.mentions.OpenProjectMentionTask
 com.xwiki.projectmanagement.openproject.internal.mentions.WorkPackageMentionFinder
 com.xwiki.projectmanagement.openproject.internal.access.DefaultOpenProjectAccess
 com.xwiki.projectmanagement.openproject.internal.access.PublicDataCacheInvalidationListener
+com.xwiki.projectmanagement.openproject.internal.access.ConnectionTokenCleanupListener
 com.xwiki.projectmanagement.openproject.internal.access.PublicDataClientProvider
 com.xwiki.projectmanagement.openproject.internal.config.DefaultOpenProjectConfiguration
 com.xwiki.projectmanagement.openproject.internal.config.OpenProjectDocumentConfigurationSource
