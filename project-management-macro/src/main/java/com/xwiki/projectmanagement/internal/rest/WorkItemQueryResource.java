@@ -43,6 +43,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xwiki.projectmanagement.exception.WorkItemSourceException;
 import com.xwiki.projectmanagement.source.WorkItemName;
+import com.xwiki.projectmanagement.source.WorkItemSelection;
 import com.xwiki.projectmanagement.source.WorkItemSource;
 import com.xwiki.projectmanagement.source.WorkItemSourceContext;
 
@@ -60,6 +61,10 @@ import com.xwiki.projectmanagement.source.WorkItemSourceContext;
 public class WorkItemQueryResource extends XWikiResource
 {
     private static final String VALUE = "value";
+
+    private static final String PROPERTY = "property";
+
+    private static final String SORT = "sort";
 
     /**
      * The conditions that the filter builder doesn't offer, by operator: the days relative to today (for example
@@ -82,10 +87,13 @@ public class WorkItemQueryResource extends XWikiResource
 
     /**
      * @param query the query, for example {@code project = xwiki AND status = open}
-     * @return {@code {"filters": [...]}}, the Live Data filters of the query, each name being written as text with
-     *     {@code "name": true} in its constraint (so that a name made of digits is written back between quotes), or a
+     * @return {@code {"filters": [...], "sort": [...]}}, the Live Data filters of the query, each name being written
+     *     as text with {@code "name": true} in its constraint (so that a name made of digits is written back between
+     *     quotes), and the sort entries of its {@code ORDER BY} ({@code {"property": "dueDate", "descending": true}},
+     *     an empty list without {@code ORDER BY}), which the builder writes back as they are, or a
      *     400 response {@code {"message": "..."}} telling what is wrong with the query, or that the builder can't edit
-     *     it (the days relative to today, the strict comparisons); the keyword names ({@code open}, {@code closed},
+     *     it (the days relative to today, the strict comparisons), with the {@code sort} of its {@code ORDER BY}, if
+     *     any; the keyword names ({@code open}, {@code closed},
      *     {@code locked}) are written as text, without the name flag, so that they are written back without quotes
      * @throws JsonProcessingException if the response couldn't be serialized
      */
@@ -93,21 +101,35 @@ public class WorkItemQueryResource extends XWikiResource
     @Produces(MediaType.APPLICATION_JSON)
     public Response getFilters(@QueryParam("query") String query) throws JsonProcessingException
     {
-        List<LiveDataQuery.Filter> filters;
+        WorkItemSelection selection;
         try {
-            filters = this.querySource.read(query == null ? "" : query, new WorkItemSourceContext(null)).getFilters();
+            selection = this.querySource.read(query == null ? "" : query, new WorkItemSourceContext(null));
         } catch (WorkItemSourceException e) {
             return badRequest(e.getMessage());
         }
+        List<LiveDataQuery.Filter> filters = selection.getFilters();
         for (LiveDataQuery.Filter filter : filters) {
             for (LiveDataQuery.Constraint constraint : filter.getConstraints()) {
                 String unshown = UNSHOWN_OPERATORS.get(constraint.getOperator());
                 if (unshown != null) {
+                    // The builder keeps the order of the query that it can't show, which it doesn't edit.
                     return badRequest(String.format("The filters can't show %s, used on [%s].", unshown,
-                        filter.getProperty()));
+                        filter.getProperty()), selection.getSort());
                 }
             }
         }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("filters", toJSON(filters));
+        response.put(SORT, toSortJSON(selection.getSort()));
+        return Response.ok(this.objectMapper.writeValueAsString(response), MediaType.APPLICATION_JSON).build();
+    }
+
+    /**
+     * @return the filters, each name being written as text with {@code "name": true} in its constraint, except the
+     *     keyword names
+     */
+    private static List<Map<String, Object>> toJSON(List<LiveDataQuery.Filter> filters)
+    {
         List<Map<String, Object>> result = new ArrayList<>();
         for (LiveDataQuery.Filter filter : filters) {
             List<Map<String, Object>> constraints = new ArrayList<>();
@@ -126,17 +148,41 @@ public class WorkItemQueryResource extends XWikiResource
                 constraints.add(constraintMap);
             }
             Map<String, Object> filterMap = new LinkedHashMap<>();
-            filterMap.put("property", filter.getProperty());
+            filterMap.put(PROPERTY, filter.getProperty());
             filterMap.put("constraints", constraints);
             result.add(filterMap);
         }
-        return Response.ok(this.objectMapper.writeValueAsString(Map.of("filters", result)),
-            MediaType.APPLICATION_JSON).build();
+        return result;
+    }
+
+    /**
+     * @return the sort entries as {@code {"property": "dueDate", "descending": true}}
+     */
+    private static List<Map<String, Object>> toSortJSON(List<LiveDataQuery.SortEntry> sort)
+    {
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (LiveDataQuery.SortEntry sortEntry : sort) {
+            Map<String, Object> sortEntryMap = new LinkedHashMap<>();
+            sortEntryMap.put(PROPERTY, sortEntry.getProperty());
+            sortEntryMap.put("descending", sortEntry.isDescending());
+            result.add(sortEntryMap);
+        }
+        return result;
     }
 
     private Response badRequest(String message) throws JsonProcessingException
     {
+        return badRequest(message, List.of());
+    }
+
+    private Response badRequest(String message, List<LiveDataQuery.SortEntry> sort) throws JsonProcessingException
+    {
+        Map<String, Object> entity = new LinkedHashMap<>();
+        entity.put("message", message);
+        if (!sort.isEmpty()) {
+            entity.put(SORT, toSortJSON(sort));
+        }
         return Response.status(Response.Status.BAD_REQUEST).type(MediaType.APPLICATION_JSON)
-            .entity(this.objectMapper.writeValueAsString(Map.of("message", message))).build();
+            .entity(this.objectMapper.writeValueAsString(entity)).build();
     }
 }

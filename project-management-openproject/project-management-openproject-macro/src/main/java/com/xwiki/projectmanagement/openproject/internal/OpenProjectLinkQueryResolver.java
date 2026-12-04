@@ -20,9 +20,7 @@
 package com.xwiki.projectmanagement.openproject.internal;
 
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -32,7 +30,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
-import org.xwiki.livedata.LiveDataQuery;
 import org.xwiki.rendering.macro.MacroExecutionException;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -63,10 +60,6 @@ import com.xwiki.projectmanagement.openproject.internal.processing.OpenProjectLi
 @Singleton
 public class OpenProjectLinkQueryResolver
 {
-    private static final String SORT_SEPARATOR = ":";
-
-    private static final String DESCENDING = "desc";
-
     @Inject
     private OpenProjectLiveDataColumnsResolver columnsResolver;
 
@@ -114,7 +107,8 @@ public class OpenProjectLinkQueryResolver
             return source;
         }
         String filters = this.sourceReader.mergeFilters(source.getFilters(), query.getFilters());
-        String mergedSort = query.getSortEntries().isEmpty() ? null : mergeSort(sort, query.getSortEntries());
+        String mergedSort =
+            query.getSortEntries().isEmpty() ? null : WorkItemSourceReader.mergeSort(sort, query.getSortEntries());
         return new WorkItemSourceResult(filters, query.getLink(), source.getClientScope(), mergedSort);
     }
 
@@ -154,25 +148,5 @@ public class OpenProjectLinkQueryResolver
             this.logger.debug("Failed to read the filters [{}]: [{}].", filters, e.getMessage());
         }
         return properties;
-    }
-
-    /**
-     * @return the sort parameter followed by the sort entries of the link on the properties that it doesn't sort,
-     *     e.g. {@code status:asc,identifier:desc}
-     */
-    private static String mergeSort(String sort, List<LiveDataQuery.SortEntry> linkSortEntries)
-    {
-        Map<String, String> entries = new LinkedHashMap<>();
-        for (String entry : StringUtils.split(StringUtils.defaultString(sort), ',')) {
-            String property = StringUtils.trim(StringUtils.substringBefore(entry, SORT_SEPARATOR));
-            if (!property.isEmpty()) {
-                entries.putIfAbsent(property, StringUtils.trim(entry));
-            }
-        }
-        for (LiveDataQuery.SortEntry sortEntry : linkSortEntries) {
-            entries.putIfAbsent(sortEntry.getProperty(),
-                sortEntry.getProperty() + SORT_SEPARATOR + (sortEntry.isDescending() ? DESCENDING : "asc"));
-        }
-        return String.join(",", entries.values());
     }
 }

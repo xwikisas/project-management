@@ -75,12 +75,16 @@ class QueryWriterRoundTripTest
                 String query = roundTripCase.get("query").asText();
                 Response response = this.resource.getFilters(query);
                 assertEquals(200, response.getStatus(), () -> query + " -> " + response.getEntity());
-                JsonNode parsed = this.mapper.readTree((String) response.getEntity()).get("filters");
+                JsonNode parsedResponse = this.mapper.readTree((String) response.getEntity());
+                JsonNode parsed = parsedResponse.get("filters");
                 if (update) {
                     ((ObjectNode) roundTripCase).set(PARSED, parsed);
                 } else {
                     assertEquals(roundTripCase.get(PARSED), parsed, query);
                 }
+                // The order written by the builder is read back as it is.
+                JsonNode sort = roundTripCase.get("sort");
+                assertEquals(sort == null ? this.mapper.createArrayNode() : sort, parsedResponse.get("sort"), query);
                 count++;
             }
         }

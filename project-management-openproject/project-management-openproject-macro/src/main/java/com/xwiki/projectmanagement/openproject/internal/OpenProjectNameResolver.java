@@ -82,13 +82,8 @@ public class OpenProjectNameResolver
         if (access.getClient() == null) {
             return filters;
         }
-        OpenProjectWorkItemFields fields;
-        try {
-            fields = this.workPackageFieldsCache.getFields(instance, access);
-        } catch (ProjectManagementException | UnsupportedOperationException e) {
-            // Only the names in the filters on the generic properties can be resolved.
-            fields = OpenProjectWorkItemFields.empty();
-        }
+        // Only the names in the filters on the generic properties can be resolved without the fields.
+        OpenProjectWorkItemFields fields = getFields(instance, access);
         try {
             OpenProjectFilterValueResolver resolver = new OpenProjectFilterValueResolver(access.getClient(), fields);
             resolver.checkProperties(filters);
@@ -100,6 +95,42 @@ public class OpenProjectNameResolver
             this.logger.debug("Failed to resolve the names in the filters of the instance [{}]: [{}].", instance,
                 ExceptionUtils.getRootCauseMessage(e));
             return filters;
+        }
+    }
+
+    /**
+     * @param instance the OpenProject instance of the macro, for example {@code main}
+     * @param sort the sort entries read from the macro content (the {@code ORDER BY} of its query)
+     * @throws MacroExecutionException if OpenProject can't sort the work packages on a property (when the fields of the
+     *     instance are known), the message naming it
+     * @since 1.6.0
+     */
+    public void checkSort(String instance, List<LiveDataQuery.SortEntry> sort) throws MacroExecutionException
+    {
+        OpenProjectAccessResult access = this.openProjectAccess.resolve(instance);
+        if (access.getClient() == null) {
+            return;
+        }
+        OpenProjectWorkItemFields fields = getFields(instance, access);
+        for (LiveDataQuery.SortEntry sortEntry : sort) {
+            if (!fields.isSortable(sortEntry.getProperty())) {
+                throw new MacroExecutionException(String.format("The work packages can't be sorted on the property "
+                    + "[%s]: use the id of a sortable work package property, for example status, priority or dueDate, "
+                    + "or the name of a custom field.", sortEntry.getProperty()));
+            }
+        }
+    }
+
+    /**
+     * @return the fields of the instance, or empty fields if they can't be retrieved (the properties are then not
+     *     checked)
+     */
+    private OpenProjectWorkItemFields getFields(String instance, OpenProjectAccessResult access)
+    {
+        try {
+            return this.workPackageFieldsCache.getFields(instance, access);
+        } catch (ProjectManagementException | UnsupportedOperationException e) {
+            return OpenProjectWorkItemFields.empty();
         }
     }
 

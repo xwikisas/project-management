@@ -1301,6 +1301,70 @@
           ]
         }
       ]
+    },
+    {
+      "filters":[
+        {
+          "property":"status",
+          "constraints":[
+            {
+              "operator":"=",
+              "value":"1"
+            }
+          ]
+        }
+      ],
+      "names":{ },
+      "sort":[
+        {
+          "property":"dueDate",
+          "descending":true
+        },
+        {
+          "property":"priority",
+          "descending":false
+        }
+      ],
+      "query":"status = 1 ORDER BY dueDate DESC, priority",
+      "parsed":[
+        {
+          "property":"status",
+          "constraints":[
+            {
+              "operator":"=",
+              "value":"1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "filters":[ ],
+      "names":{ },
+      "sort":[
+        {
+          "property":"My field",
+          "descending":false
+        }
+      ],
+      "query":"ORDER BY \"My field\"",
+      "parsed":[ ]
+    },
+    {
+      "filters":[ ],
+      "names":{ },
+      "sort":[
+        {
+          "property":"order",
+          "descending":true
+        },
+        {
+          "property":"by",
+          "descending":false
+        }
+      ],
+      "query":"ORDER BY \"order\" DESC, by",
+      "parsed":[ ]
     }
   ],
   "random":[

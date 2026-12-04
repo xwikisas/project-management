@@ -118,7 +118,21 @@ public abstract class AbstractProjectManagementMacro<T extends ProjectManagement
         throws MacroExecutionException
     {
         WorkItemsDisplayer displayer = parameters.getDisplayer();
-        WorkItemSourceResult source = readSource(parameters, content, filters -> resolveNames(parameters, filters));
+        WorkItemSourceResult source = readSource(parameters, content, new WorkItemNameResolver()
+        {
+            @Override
+            public List<LiveDataQuery.Filter> resolve(List<LiveDataQuery.Filter> filters)
+                throws MacroExecutionException
+            {
+                return resolveNames(parameters, filters);
+            }
+
+            @Override
+            public void checkSort(List<LiveDataQuery.SortEntry> sort) throws MacroExecutionException
+            {
+                AbstractProjectManagementMacro.this.checkSort(parameters, sort);
+            }
+        });
         parameters.setFilters(source.getFilters());
         parameters.setIdentifier(source.getIdentifier());
         if (source.getSort() != null) {
@@ -158,7 +172,9 @@ public abstract class AbstractProjectManagementMacro<T extends ProjectManagement
      * @param parameters the parameters of the macro
      * @param content the content of the macro
      * @return the work items selected by the macro: its {@code filters} and {@code identifier} parameters when the
-     *     content is empty, otherwise the filters and the identifier read from the content
+     *     content is empty, otherwise the filters and the identifier read from the content, and the order of the
+     *     content (e.g. the {@code ORDER BY} of a query) merged with the {@code sort} parameter, which wins property
+     *     by property
      * @throws MacroExecutionException if the content can't be read, or if it is used together with the
      *     {@code filters} or {@code identifier} parameters, which it replaces
      * @since 1.5.0
@@ -175,10 +191,11 @@ public abstract class AbstractProjectManagementMacro<T extends ProjectManagement
      *
      * @param parameters the parameters of the macro
      * @param content the content of the macro
-     * @param nameResolver replaces the names written in the filters read from the content by ids, or {@code null} to
-     *     keep them as text
+     * @param nameResolver replaces the names written in the filters read from the content by ids and checks the
+     *     properties of the order of the content, or {@code null} to keep the names as text without checking the order
      * @return the work items selected by the macro, as returned by the two-argument {@code readSource}
-     * @throws MacroExecutionException if the content can't be read, or if a name can't be resolved
+     * @throws MacroExecutionException if the content can't be read, if a name can't be resolved, or if the work items
+     *     can't be sorted on a property of the order of the content
      * @since 1.5.0
      */
     protected WorkItemSourceResult readSource(T parameters, String content, WorkItemNameResolver nameResolver)
@@ -187,7 +204,7 @@ public abstract class AbstractProjectManagementMacro<T extends ProjectManagement
         String sourceContent = isLiveDataConfiguration(parameters, content) ? null : content;
         return this.sourceReader.read(new WorkItemSourceRequest().client(getClientId()).content(sourceContent)
             .source(parameters.getWorkItemSource()).filters(parameters.getFilters(), true)
-            .identifier(parameters.getIdentifier()).nameResolver(nameResolver));
+            .identifier(parameters.getIdentifier()).sort(parameters.getSort()).nameResolver(nameResolver));
     }
 
     /**
@@ -207,6 +224,21 @@ public abstract class AbstractProjectManagementMacro<T extends ProjectManagement
         throws MacroExecutionException
     {
         return filters;
+    }
+
+    /**
+     * Checks that the work items can be sorted on the properties of the order read from the content (for example the
+     * {@code ORDER BY} of a query). It is called when the macro is executed, after reading its content. By default,
+     * the order isn't checked.
+     *
+     * @param parameters the parameters of the macro
+     * @param sort the sort entries read from the content
+     * @throws MacroExecutionException if the work items can't be sorted on a property
+     * @since 1.6.0
+     */
+    protected void checkSort(T parameters, List<LiveDataQuery.SortEntry> sort) throws MacroExecutionException
+    {
+        // The order isn't checked.
     }
 
     /**

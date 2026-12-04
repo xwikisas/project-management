@@ -137,6 +137,58 @@ class WorkItemSourceReaderTest
     }
 
     @Test
+    void sortParameterOverridesTheOrderOfTheContentPropertyByProperty() throws Exception
+    {
+        when(this.source.read(eq("ORDER BY dueDate DESC, status"), any())).thenReturn(WorkItemSelection
+            .ofFilters(List.of()).withSort(List.of(new LiveDataQuery.SortEntry("dueDate", true),
+                new LiveDataQuery.SortEntry("status", false))));
+
+        WorkItemSourceResult result = this.reader.read(
+            new WorkItemSourceRequest().content("ORDER BY dueDate DESC, status").sort("status:desc, priority:asc"));
+
+        assertEquals("status:desc,priority:asc,dueDate:desc", result.getSort());
+        // The order is the one of the content without sort parameter.
+        assertEquals("dueDate:desc,status:asc",
+            this.reader.read(new WorkItemSourceRequest().content("ORDER BY dueDate DESC, status")).getSort());
+    }
+
+    @Test
+    void keepsTheSortParameterWhenTheContentHasNoOrder() throws Exception
+    {
+        when(this.source.read(eq("status = 1"), any())).thenReturn(WorkItemSelection.ofFilters(statusFilter()));
+
+        assertNull(this.reader.read(new WorkItemSourceRequest().content("status = 1").sort("status:desc")).getSort());
+    }
+
+    @Test
+    void failsWhenTheNameResolverRejectsTheOrder() throws Exception
+    {
+        when(this.source.read(eq("ORDER BY summary"), any()))
+            .thenReturn(WorkItemSelection.ofFilters(List.of()).withSort(List.of(new LiveDataQuery.SortEntry("summary"))));
+        WorkItemNameResolver nameResolver = new WorkItemNameResolver()
+        {
+            @Override
+            public List<LiveDataQuery.Filter> resolve(List<LiveDataQuery.Filter> filters)
+            {
+                return filters;
+            }
+
+            @Override
+            public void checkSort(List<LiveDataQuery.SortEntry> sort) throws MacroExecutionException
+            {
+                throw new MacroExecutionException("Can't sort on " + sort.get(0).getProperty());
+            }
+        };
+
+        MacroExecutionException exception = assertThrows(MacroExecutionException.class, () -> this.reader
+            .read(new WorkItemSourceRequest().content("ORDER BY summary").nameResolver(nameResolver)));
+        assertEquals("Can't sort on summary", exception.getMessage());
+        // A name resolver that doesn't check the order (e.g. of a chart) accepts it.
+        assertEquals("summary:asc", this.reader.read(new WorkItemSourceRequest().content("ORDER BY summary")
+            .nameResolver(filters -> filters)).getSort());
+    }
+
+    @Test
     void joinsTheListedWorkItemsInTheIdentifier() throws Exception
     {
         when(this.source.read(eq("1 PROJ-2"), any())).thenReturn(WorkItemSelection.ofIds(List.of("1", "PROJ-2")));

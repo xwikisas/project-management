@@ -239,4 +239,11 @@ public class OpenProjectMacro extends AbstractProjectManagementMacro<OpenProject
     {
         return this.nameResolver.resolve(parameters.getInstance(), filters);
     }
+
+    @Override
+    protected void checkSort(OpenProjectMacroParameters parameters, List<LiveDataQuery.SortEntry> sort)
+        throws MacroExecutionException
+    {
+        this.nameResolver.checkSort(parameters.getInstance(), sort);
+    }
 }

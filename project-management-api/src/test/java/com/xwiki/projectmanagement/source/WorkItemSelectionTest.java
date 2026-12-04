@@ -66,5 +66,21 @@ class WorkItemSelectionTest
         assertTrue(WorkItemSelection.ofIds(List.of("1")).getClientScope().isEmpty());
         assertEquals(Map.of("a", "b"), WorkItemSelection.ofClientScope(Map.of("a", "b")).getClientScope());
         assertTrue(WorkItemSelection.ofClientScope(Map.of("a", "b")).getFilters().isEmpty());
+        assertTrue(WorkItemSelection.ofIds(List.of("1")).getSort().isEmpty());
+    }
+
+    @Test
+    void withSortKeepsTheOtherParts()
+    {
+        WorkItemSelection selection = WorkItemSelection.ofIds(List.of("1"));
+        List<LiveDataQuery.SortEntry> sort = new ArrayList<>(List.of(new LiveDataQuery.SortEntry("status", true)));
+
+        WorkItemSelection sorted = selection.withSort(sort);
+        sort.clear();
+
+        assertEquals("status", sorted.getSort().get(0).getProperty());
+        assertEquals(List.of("1"), sorted.getIds());
+        assertTrue(selection.getSort().isEmpty());
+        assertThrows(UnsupportedOperationException.class, () -> sorted.getSort().clear());
     }
 }

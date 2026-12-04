@@ -171,6 +171,8 @@ setTimeout(function () {
       // The values of the query read as names, by property: a name made of digits is written back between quotes,
       // so that it isn't read as an id.
       let names = new Map();
+      // The order of the query read (its ORDER BY), e.g. [{property: 'dueDate', descending: true}], written back.
+      let querySort = [];
       // Whether a warning is shown above the builder because the query can't be shown as filters.
       let contentUnread = false;
       let clearQueryWarning = function () {
@@ -196,7 +198,7 @@ setTimeout(function () {
       let getQuery = function (bld, filters) {
         // The names written for this query are only quoted in it: a later id equal to one of them stays an id.
         let queryNames = new Map([...names].map(([property, values]) => [property, new Set(values)]));
-        return queryWriter.toQuery(withValueNames(bld, filters, queryNames), queryNames);
+        return queryWriter.toQuery(withValueNames(bld, filters, queryNames), queryNames, querySort);
       };
       let writeQuery = function (bld, filters) {
         // The query is now the one of the filters, which the builder shows: a reading of the previous query, if any,
@@ -252,6 +254,8 @@ setTimeout(function () {
           if (request !== queryRequest) {
             return;
           }
+          // The builder doesn't edit the order of the query (the sort parameter does): it's written back as it is.
+          querySort = data.sort || [];
           queryWriter.fromParsedFilters(data.filters, names).forEach(filter => bld.addFilter(filter));
           setReadFilters(bld);
         }).fail(function (response) {
@@ -259,7 +263,8 @@ setTimeout(function () {
             return;
           }
           showQueryWarning(bld, getQueryWarning(getQueryContainer(bld.element), response));
-          // Editing the filters replaces the query that can't be read.
+          // Editing the filters replaces the query that can't be read, keeping its order if it could be read.
+          querySort = (response.responseJSON && response.responseJSON.sort) || [];
           setReadFilters(bld);
         });
       };
@@ -267,6 +272,7 @@ setTimeout(function () {
         clearQueryWarning();
         edits.reset(bld.element[0]);
         names.clear();
+        querySort = [];
         bld.clear();
       };
       // Shows the filters of the given query.
@@ -440,6 +446,7 @@ setTimeout(function () {
         seriesUnsupported = [];
         edits.clear();
         names.clear();
+        querySort = [];
         unsupportedFilters = [];
         queryRequest++;
         clearQueryWarning();

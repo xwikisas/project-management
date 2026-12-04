@@ -42,6 +42,8 @@ public final class WorkItemSourceRequest
 
     private WorkItemNameResolver nameResolver;
 
+    private String sort;
+
     /**
      * @param client the id of the client retrieving the work items, or {@code null}
      * @return this request
@@ -105,6 +107,23 @@ public final class WorkItemSourceRequest
     {
         this.nameResolver = nameResolver;
         return this;
+    }
+
+    /**
+     * @param sort the {@code sort} parameter of the macro, e.g. {@code status:asc,dueDate:desc}, which overrides the
+     *     order given by the content, property by property, or {@code null}
+     * @return this request
+     * @since 1.6.0
+     */
+    public WorkItemSourceRequest sort(String sort)
+    {
+        this.sort = sort;
+        return this;
+    }
+
+    String getSort()
+    {
+        return this.sort;
     }
 
     String getClient()
