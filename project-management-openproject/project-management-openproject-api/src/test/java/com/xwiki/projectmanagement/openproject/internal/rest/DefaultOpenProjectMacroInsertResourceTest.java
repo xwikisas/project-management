@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.core.Response;
@@ -35,10 +36,14 @@ import org.xwiki.context.Execution;
 import org.xwiki.context.ExecutionContext;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.rendering.block.Block;
+import org.xwiki.rendering.block.LinkBlock;
 import org.xwiki.rendering.block.MacroBlock;
 import org.xwiki.rendering.block.ParagraphBlock;
 import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.block.XDOM;
+import org.xwiki.rendering.block.match.ClassBlockMatcher;
+import org.xwiki.rendering.listener.reference.ResourceReference;
+import org.xwiki.rendering.listener.reference.ResourceType;
 import org.xwiki.rendering.parser.ContentParser;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.security.authorization.Right;
@@ -95,6 +100,11 @@ class DefaultOpenProjectMacroInsertResourceTest
 
     private static final String CONTENT = "Hello world";
 
+    /**
+     * The content of the page once the selected text, "world", is replaced with the macro.
+     */
+    private static final String SELECTION_REPLACED = "Hello {{openproject {source=list}}}1{{/openproject}}\n";
+
     @InjectMockitoOldcore
     private MockitoOldcore oldcore;
 
@@ -138,27 +148,38 @@ class DefaultOpenProjectMacroInsertResourceTest
         page.getAuthors().setOriginalMetadataAuthor(previousAuthor);
         this.oldcore.getSpyXWiki().saveDocument(page, context);
 
-        // Parse each line as a paragraph holding its text.
+        // Parse each line as a paragraph holding its text in a single word.
         when(this.contentParser.parse(anyString(), eq(Syntax.XWIKI_2_1))).thenAnswer(invocation -> new XDOM(
             List.of(new ParagraphBlock(List.<Block>of(new WordBlock(invocation.getArgument(0)))))));
         when(this.macroUtils.renderMacroContent(anyList(), eq(Syntax.PLAIN_1_0))).thenAnswer(invocation -> {
             List<Block> blocks = invocation.getArgument(0);
-            return ((WordBlock) blocks.get(0).getChildren().get(0)).getWord();
+            return blocks.get(0).<WordBlock>getBlocks(new ClassBlockMatcher(WordBlock.class), Block.Axes.DESCENDANT)
+                .stream().map(WordBlock::getWord).collect(Collectors.joining());
         });
-        // Render the inserted macro (the first block of the line) followed by the rest of the line.
         when(this.macroUtils.renderMacroContent(anyList(), eq(Syntax.XWIKI_2_1)))
             .thenAnswer(invocation -> renderLine(invocation.getArgument(0)));
     }
 
+    /**
+     * Renders the paragraph holding the line: its words, links and the inserted macro.
+     */
     private static String renderLine(List<Block> blocks)
     {
-        MacroBlock macro = (MacroBlock) blocks.get(0).getChildren().get(0);
-        WordBlock line = (WordBlock) blocks.get(0).getChildren().get(1);
-        if (macro.getContent() == null) {
-            return String.format("{{%s %s/}}%s", macro.getId(), macro.getParameters(), line.getWord());
+        StringBuilder line = new StringBuilder();
+        for (Block block : blocks.get(0).getChildren()) {
+            if (block instanceof WordBlock) {
+                line.append(((WordBlock) block).getWord());
+            } else if (block instanceof LinkBlock) {
+                line.append("[[").append(((WordBlock) block.getChildren().get(0)).getWord()).append("]]");
+            } else {
+                MacroBlock macro = (MacroBlock) block;
+                line.append(macro.getContent() == null
+                    ? String.format("{{%s %s/}}", macro.getId(), macro.getParameters())
+                    : String.format("{{%1$s %2$s}}%3$s{{/%1$s}}", macro.getId(), macro.getParameters(),
+                        macro.getContent()));
+            }
         }
-        return String.format("{{%1$s %2$s}}%3$s{{/%1$s}}%4$s", macro.getId(), macro.getParameters(),
-            macro.getContent(), line.getWord());
+        return line.toString();
     }
 
     private XWikiDocument getPage() throws XWikiException
@@ -175,8 +196,42 @@ class DefaultOpenProjectMacroInsertResourceTest
         Response response = this.resource.insetIntoPage("xwiki", "Space", "Page", insertion);
 
         assertEquals(200, response.getStatus());
-        assertEquals("{{openproject {source=list}}}236, PROJ-42,7{{/openproject}}" + CONTENT + "\n",
+        assertEquals("Hello {{openproject {source=list}}}236, PROJ-42,7{{/openproject}}\n",
             getPage().getContent());
+    }
+
+    @Test
+    void insertIntoPageReplacesTheSelectedOccurrence() throws Exception
+    {
+        XWikiDocument page = getPage().clone();
+        String line = "call the client, then call the client again";
+        page.setContent(line);
+        this.oldcore.getSpyXWiki().saveDocument(page, this.oldcore.getXWikiContext());
+        MacroInsertion insertion = createInsertion("openproject");
+        insertion.setSelectedText("the client");
+        insertion.setFullLine(line);
+        // The user selected the second occurrence.
+        insertion.setOffset(line.lastIndexOf("the client"));
+
+        Response response = this.resource.insetIntoPage("xwiki", "Space", "Page", insertion);
+
+        assertEquals(200, response.getStatus());
+        assertEquals("call the client, then call {{openproject {source=list}}}1{{/openproject}} again\n",
+            getPage().getContent());
+    }
+
+    @Test
+    void insertIntoPageAtTheBeginningOfTheLineWhenTheSelectionIsInALink() throws Exception
+    {
+        when(this.contentParser.parse(anyString(), eq(Syntax.XWIKI_2_1))).thenAnswer(invocation -> new XDOM(
+            List.of(new ParagraphBlock(List.<Block>of(new LinkBlock(List.of(new WordBlock(invocation.getArgument(0))),
+                new ResourceReference("Page", ResourceType.DOCUMENT), false))))));
+
+        Response response = this.resource.insetIntoPage("xwiki", "Space", "Page", createInsertion("openproject"));
+
+        assertEquals(200, response.getStatus());
+        // Replacing a part of the label of the link would change the link: the macro is put before it instead.
+        assertEquals("{{openproject {source=list}}}1{{/openproject}}[[" + CONTENT + "]]\n", getPage().getContent());
     }
 
     @Test
@@ -186,7 +241,7 @@ class DefaultOpenProjectMacroInsertResourceTest
 
         assertEquals(200, response.getStatus());
         XWikiDocument page = getPage();
-        assertEquals("{{openproject {source=list}}}1{{/openproject}}" + CONTENT + "\n", page.getContent());
+        assertEquals(SELECTION_REPLACED, page.getContent());
         // The saved page is written by the current user, whatever the previous authors of the page were.
         UserReference currentUser = this.userResolver.resolve(CURRENT_USER);
         assertEquals(currentUser, page.getAuthors().getContentAuthor());
@@ -207,7 +262,7 @@ class DefaultOpenProjectMacroInsertResourceTest
         Response response = this.resource.insetIntoPage("xwiki", "Space", "Page", createInsertion("openproject"));
 
         assertEquals(200, response.getStatus());
-        assertEquals("{{openproject {source=list}}}1{{/openproject}}" + CONTENT + "\n",
+        assertEquals(SELECTION_REPLACED,
             this.oldcore.getDocuments().get(new DocumentReference(PAGE, Locale.ROOT)).getContent());
     }
 
@@ -250,8 +305,8 @@ class DefaultOpenProjectMacroInsertResourceTest
         assertNull(otherFailure.get());
 
         // The second insertion is done on the page saved by the first one.
-        assertEquals("{{openproject {source=list}}}1{{/openproject}}" + CONTENT
-            + "\n{{openproject {source=list}}}2{{/openproject}}Goodbye moon", getPage().getContent());
+        assertEquals(SELECTION_REPLACED + "Goodbye {{openproject {source=list}}}2{{/openproject}}",
+            getPage().getContent());
     }
 
     private void waitUntilBlocked(Thread thread) throws InterruptedException

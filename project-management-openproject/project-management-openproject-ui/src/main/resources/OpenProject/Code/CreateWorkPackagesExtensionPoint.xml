@@ -162,6 +162,8 @@ require(["jquery", "create-work-package-utils", "xwiki-l10n!openproject.createwo
     const baseUrl = `${XWiki.contextPath}/rest/wikis/${XWiki.currentWiki}/openproject/instance/`;
     let selectedText = "";
     let selectedElement;
+    // The text selected by the user, replaced with the macro displaying the work package created from it.
+    let selectedRange;
     let rowsData = [];
     let rowsExtraData = [];
     let mapping = {};
@@ -415,6 +417,7 @@ require(["jquery", "create-work-package-utils", "xwiki-l10n!openproject.createwo
       const selection = window.getSelection();
       selectedText = selection.toString().trim();
       selectedElement = selection.getRangeAt(0).startContainer;
+      selectedRange = selection.getRangeAt(0).cloneRange();
 
       $('#selection-menu').hide();
       window.getSelection().removeAllRanges();
@@ -656,7 +659,7 @@ require(["jquery", "create-work-package-utils", "xwiki-l10n!openproject.createwo
         resetCreateSingleWorkPackageForm();
         $("#create-work-packages-modal").modal("hide");
         createWpUtils.notify(l10n.get("notify.single.success"), "done");
-        window.openProjectEvents.dispatchEvent(new CustomEvent("op-creation-success", { detail: { createdWp: response, connection: connection, element: selectedElement } }));
+        window.openProjectEvents.dispatchEvent(new CustomEvent("op-creation-success", { detail: { createdWp: response, connection: connection, element: selectedElement, range: selectedRange } }));
       } catch (err) {
         createWpUtils.notify(createWpUtils.getValidationMessage(err) || l10n.get("notify.single.error"), "error")
       }
@@ -1060,6 +1063,14 @@ require(['jquery', 'xwiki-l10n!openproject.createworkpackage.insert'], function 
       }
     });
   });
+  let spansSeveralLines = function (range) {
+    const lineSelector = 'p, li, td, th, h1, h2, h3, h4, h5, h6, pre, dt, dd';
+    const getLine = function (node) {
+      return (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement).closest(lineSelector);
+    };
+    return getLine(range.startContainer) !== getLine(range.endContainer)
+      || range.cloneContents().querySelector('br') !== null;
+  };
   window.openProjectEvents = window.openProjectEvents || new EventTarget();
   window.openProjectEvents.addEventListener('op-creation-success', function (event) {
     let workPackage = event.detail.createdWp.id;
@@ -1072,8 +1083,19 @@ require(['jquery', 'xwiki-l10n!openproject.createworkpackage.insert'], function 
     if (element.nodeName == 'TR') {
       element = $(element).find('td')[0];
     }
-    let range = document.createRange();
-    range.selectNodeContents(element);
+    // The text selected by the user, else the whole element (e.g. the first cell of a row of a table). A selection
+    // spanning several lines (e.g. two paragraphs) can't be found in a line of the page: keep its part that is in the
+    // text where it starts.
+    let range = event.detail.range;
+    if (range &amp;&amp; spansSeveralLines(range) &amp;&amp; range.startContainer.nodeType === Node.TEXT_NODE) {
+      const startContainer = range.startContainer;
+      range = document.createRange();
+      range.setStart(startContainer, event.detail.range.startOffset);
+      range.setEnd(startContainer, startContainer.length);
+    } else if (!range || spansSeveralLines(range)) {
+      range = document.createRange();
+      range.selectNodeContents(element);
+    }
 
     let selectedText = range.toString().trim();
     if (!selectedText) {
@@ -1092,7 +1114,8 @@ require(['jquery', 'xwiki-l10n!openproject.createworkpackage.insert'], function 
     const startRange = document.createRange();
     startRange.selectNodeContents(container);
     startRange.setEnd(range.startContainer, range.startOffset);
-    const startOffset = startRange.toString().length;
+    // Skip the spaces that start the selection, which aren't sent with the selected text.
+    const startOffset = startRange.toString().length + range.toString().length - range.toString().trimStart().length;
 
     let url = XWiki.currentDocument.getRestURL("openproject/macros");
     let data = {
