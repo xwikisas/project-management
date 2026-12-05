@@ -17,7 +17,7 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement.openproject.internal.macro;
+package com.xwiki.projectmanagement.openproject.internal.calendar;
 
 import java.util.List;
 import java.util.Map;
@@ -40,7 +40,8 @@ import org.xwiki.skinx.SkinExtension;
 import com.xwiki.projectmanagement.calendar.internal.macro.AbstractProjectManagementCalendarMacro;
 import com.xwiki.projectmanagement.calendar.internal.macro.CalendarLoadError;
 import com.xwiki.projectmanagement.internal.source.WorkItemSourceResult;
-import com.xwiki.projectmanagement.openproject.OpenProjectEventType;
+import com.xwiki.projectmanagement.openproject.calendar.OpenProjectEventType;
+import com.xwiki.projectmanagement.openproject.calendar.macro.OpenProjectCalendarMacroParameters;
 import com.xwiki.projectmanagement.openproject.event.BeforeOpenProjectMacroExecutionEvent;
 import com.xwiki.projectmanagement.openproject.internal.CurrentUserFilterDetector;
 import com.xwiki.projectmanagement.openproject.internal.LicenseChecker;
@@ -51,7 +52,6 @@ import com.xwiki.projectmanagement.openproject.internal.UserTokenChecker;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccess;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessStatus;
 import com.xwiki.projectmanagement.openproject.internal.displayer.StylingSetupManager;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectCalendarMacroParameters;
 
 /**
  * Display data retrieved from OpenProject in calendars.

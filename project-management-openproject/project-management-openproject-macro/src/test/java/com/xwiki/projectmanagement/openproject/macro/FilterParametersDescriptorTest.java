@@ -79,8 +79,7 @@ class FilterParametersDescriptorTest
     {
         return Stream.of(
             Arguments.of(OpenProjectMacroParameters.class, List.of("source", "identifier", "filters", "presetId")),
-            Arguments.of(OpenProjectChartMacroParameters.class, List.of("source", "filters", "presetId")),
-            Arguments.of(OpenProjectCalendarMacroParameters.class, List.of("source", "filters", "presetId")));
+            Arguments.of(OpenProjectChartMacroParameters.class, List.of("source", "filters", "presetId")));
     }
 
     @ParameterizedTest
@@ -126,8 +125,7 @@ class FilterParametersDescriptorTest
     @ParameterizedTest
     @ValueSource(classes = {
         OpenProjectMacroParameters.class,
-        OpenProjectChartMacroParameters.class,
-        OpenProjectCalendarMacroParameters.class
+        OpenProjectChartMacroParameters.class
     })
     void connectionGroupHoldsTheInstance(Class<?> parametersClass) throws Exception
     {
@@ -141,7 +139,6 @@ class FilterParametersDescriptorTest
     @ParameterizedTest
     @ValueSource(classes = {
         OpenProjectMacroParameters.class,
-        OpenProjectCalendarMacroParameters.class,
         OpenProjectChartMacroParameters.class
     })
     void sourceIsTheWorkPackageSelectionWidget(Class<?> parametersClass) throws Exception
@@ -161,8 +158,7 @@ class FilterParametersDescriptorTest
 
     @ParameterizedTest
     @ValueSource(classes = {
-        OpenProjectMacroParameters.class,
-        OpenProjectCalendarMacroParameters.class
+        OpenProjectMacroParameters.class
     })
     void filtersAreEditedByTheWorkPackageSelectionWidget(Class<?> parametersClass) throws Exception
     {

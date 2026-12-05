@@ -17,7 +17,7 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement.openproject.internal.macro;
+package com.xwiki.projectmanagement.openproject.internal.calendar;
 
 import java.util.List;
 import java.util.Map;
@@ -54,22 +54,22 @@ import org.xwiki.test.mockito.MockitoComponentManager;
 import com.xpn.xwiki.XWikiContext;
 import com.xpn.xwiki.web.XWikiRequest;
 import com.xwiki.projectmanagement.ProjectManagementClientExecutionContext;
-import com.xwiki.projectmanagement.internal.DefaultProjectManagementClientExecutionContext;
 import com.xwiki.projectmanagement.calendar.internal.macro.CalendarLoadErrorMessages;
+import com.xwiki.projectmanagement.internal.DefaultProjectManagementClientExecutionContext;
 import com.xwiki.projectmanagement.internal.source.WorkItemSourceReader;
-import com.xwiki.projectmanagement.openproject.OpenProjectEventType;
+import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
+import com.xwiki.projectmanagement.openproject.calendar.OpenProjectEventType;
+import com.xwiki.projectmanagement.openproject.calendar.macro.OpenProjectCalendarMacroParameters;
 import com.xwiki.projectmanagement.openproject.internal.CurrentUserFilterDetector;
 import com.xwiki.projectmanagement.openproject.internal.LicenseChecker;
 import com.xwiki.projectmanagement.openproject.internal.OpenProjectLinkChecker;
-import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
-import com.xwiki.projectmanagement.openproject.internal.UserTokenChecker;
 import com.xwiki.projectmanagement.openproject.internal.OpenProjectNameResolver;
+import com.xwiki.projectmanagement.openproject.internal.UserTokenChecker;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccess;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessResult;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessStatus;
 import com.xwiki.projectmanagement.openproject.internal.displayer.StylingSetupManager;
 import com.xwiki.projectmanagement.openproject.internal.source.OpenProjectUrlWorkItemSource;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectCalendarMacroParameters;
 import com.xwiki.projectmanagement.source.WorkItemName;
 import com.xwiki.projectmanagement.source.WorkItemSelection;
 import com.xwiki.projectmanagement.source.WorkItemSource;
@@ -223,6 +223,18 @@ class OpenProjectCalendarMacroTest
     {
         assertFalse(this.macro.supportsInlineMode());
         assertEquals(Set.of("OpenProject", "Content"), this.macro.getDescriptor().getDefaultCategories());
+    }
+
+    @Test
+    void returnsTheMissingLicenseMessage() throws Exception
+    {
+        List<Block> licenseBlock = List.of(new WordBlock("license"));
+        when(this.licenseChecker.getMissingLicenseBlock(this.context)).thenReturn(licenseBlock);
+
+        assertSame(licenseBlock, this.macro.execute(this.parameters, "", this.context));
+
+        // The connection is resolved by the listeners of this event.
+        verifyNoInteractions(this.observationManager, this.openProjectAccess);
     }
 
     @Test

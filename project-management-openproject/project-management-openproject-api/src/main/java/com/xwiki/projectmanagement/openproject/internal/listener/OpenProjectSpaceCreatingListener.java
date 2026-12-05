@@ -24,7 +24,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.Stack;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -58,6 +57,9 @@ import com.xwiki.projectmanagement.relations.store.ProjectManagementRelation;
  * update the OpenProject macros of the created page: they use the OpenProject instance of the relation, and they show
  * the work packages of its project (see {@link ProjectMacroRestrictor}), unless they already select the work packages
  * of some projects or list work packages.
+ * <p>
+ * The macros of the optional features that aren't installed (charts, calendar) are removed from the created page
+ * (see {@link MissingFeatureMacroRemover}).
  *
  * @version $Id$
  * @since 1.2.0
@@ -74,8 +76,10 @@ public class OpenProjectSpaceCreatingListener extends AbstractEventListener
 
     private static final String OPENPROJECT = "openproject";
 
+    private static final String CALENDAR_MACRO = "openprojectcalendar";
+
     private static final Set<String> UPDATABLE_MACROS =
-        Set.of(OPENPROJECT, ProjectMacroRestrictor.CHART_MACRO, "openprojectcalendar");
+        Set.of(OPENPROJECT, ProjectMacroRestrictor.CHART_MACRO, CALENDAR_MACRO);
 
     @Inject
     @Named("iterative")
@@ -89,6 +93,9 @@ public class OpenProjectSpaceCreatingListener extends AbstractEventListener
 
     @Inject
     private ProjectMacroRestrictor projectMacroRestrictor;
+
+    @Inject
+    private MissingFeatureMacroRemover missingFeatureMacroRemover;
 
     @Inject
     private Logger logger;
@@ -114,16 +121,16 @@ public class OpenProjectSpaceCreatingListener extends AbstractEventListener
         try {
             ProjectManagementRelation relation =
                 relationsManager.getClientRelation(document.getDocumentReference(), OPENPROJECT, true);
-            if (relation == null) {
+            String instance = relation != null ? relation.getClientParamsMap().get(INSTANCE) : null;
+            String project = relation != null ? StringUtils.trimToNull(relation.getProject()) : null;
+            boolean updated = findAndUpdateOPMacros(document, instance, project);
+            if (instance != null || project != null) {
+                document.removeXObject(spaceMarker);
+                updated = true;
+            }
+            if (!updated) {
                 return;
             }
-            String instance = relation.getClientParamsMap().get(INSTANCE);
-            String project = StringUtils.trimToNull(relation.getProject());
-            if (instance == null && project == null) {
-                return;
-            }
-            findAndUpdateOPMacros(document, instance, project);
-            document.removeXObject(spaceMarker);
             document.setMetaDataDirty(false);
             document.setContentDirty(false);
             context.getWiki().saveDocument(document, context);
@@ -134,43 +141,76 @@ public class OpenProjectSpaceCreatingListener extends AbstractEventListener
         }
     }
 
-    private void findAndUpdateOPMacros(XWikiDocument document, String instance, String project)
+    /**
+     * @return {@code true} if the content of the document was modified
+     */
+    private boolean findAndUpdateOPMacros(XWikiDocument document, String instance, String project)
         throws MacroExecutionException, ComponentLookupException, XWikiException
     {
-        Stack<MacroBlock> modifiedMacros = new Stack<>();
-        List<MacroBlock> macrosToRestrict = new ArrayList<>();
-        AtomicBoolean macroUpdated = new AtomicBoolean(false);
+        MacroUpdate update = new MacroUpdate(instance, project);
         XDOM documentXDOM = document.getXDOM();
-        macroBlockFinder.find(documentXDOM, document.getSyntax(), (macroBlock -> {
-            modifiedMacros.push(macroBlock);
-            if (!UPDATABLE_MACROS.contains(macroBlock.getId())) {
-                return MacroBlockFinder.Lookup.CONTINUE;
-            }
-            if (instance != null) {
-                macroBlock.setParameter(INSTANCE, instance);
-                macroUpdated.set(true);
-            }
-            if (project != null) {
-                macrosToRestrict.add(macroBlock);
-            }
-            return MacroBlockFinder.Lookup.CONTINUE;
-        }));
+        macroBlockFinder.find(documentXDOM, document.getSyntax(), update::collect);
         // The content is set once the macros are found, since it replaces the macro blocks.
-        for (MacroBlock macroBlock : macrosToRestrict) {
-            if (this.projectMacroRestrictor.restrict(macroBlock, project)) {
-                macroUpdated.set(true);
-            }
+        boolean updated = update.instanceSet;
+        for (MacroBlock macroBlock : update.macrosToRestrict) {
+            updated |= this.projectMacroRestrictor.restrict(macroBlock, project);
         }
-        if (!macroUpdated.get()) {
-            return;
+        for (MacroBlock macroBlock : update.missingMacros) {
+            this.missingFeatureMacroRemover.remove(macroBlock);
+            updated = true;
         }
-        while (!modifiedMacros.isEmpty()) {
-            MacroBlock macroBlock = modifiedMacros.pop();
+        if (!updated) {
+            return false;
+        }
+        while (!update.visitedMacros.isEmpty()) {
+            MacroBlock macroBlock = update.visitedMacros.pop();
             if (macroBlock.getChildren() != null && !macroBlock.getChildren().isEmpty()) {
                 macroUtils.updateMacroContent(macroBlock,
                     macroUtils.renderMacroContent(macroBlock.getChildren(), Syntax.XWIKI_2_1));
             }
         }
         document.setContent(documentXDOM);
+        return true;
+    }
+
+    /**
+     * The changes to make to the macros of the created page, collected while its macros are visited.
+     */
+    private final class MacroUpdate
+    {
+        private final String instance;
+
+        private final String project;
+
+        private final Stack<MacroBlock> visitedMacros = new Stack<>();
+
+        private final List<MacroBlock> macrosToRestrict = new ArrayList<>();
+
+        private final List<MacroBlock> missingMacros = new ArrayList<>();
+
+        private boolean instanceSet;
+
+        MacroUpdate(String instance, String project)
+        {
+            this.instance = instance;
+            this.project = project;
+        }
+
+        MacroBlockFinder.Lookup collect(MacroBlock macroBlock)
+        {
+            this.visitedMacros.push(macroBlock);
+            if (missingFeatureMacroRemover.isMissing(macroBlock)) {
+                this.missingMacros.add(macroBlock);
+            } else if (UPDATABLE_MACROS.contains(macroBlock.getId())) {
+                if (this.instance != null) {
+                    macroBlock.setParameter(INSTANCE, this.instance);
+                    this.instanceSet = true;
+                }
+                if (this.project != null) {
+                    this.macrosToRestrict.add(macroBlock);
+                }
+            }
+            return MacroBlockFinder.Lookup.CONTINUE;
+        }
     }
 }

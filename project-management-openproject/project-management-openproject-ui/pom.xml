@@ -55,6 +55,11 @@
     </dependency>
     <dependency>
       <groupId>com.xwiki.projectmanagement</groupId>
+      <artifactId>project-management-openproject-calendar</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.xwiki.projectmanagement</groupId>
       <artifactId>project-management-relations-ui</artifactId>
       <version>${project.version}</version>
       <type>xar</type>
