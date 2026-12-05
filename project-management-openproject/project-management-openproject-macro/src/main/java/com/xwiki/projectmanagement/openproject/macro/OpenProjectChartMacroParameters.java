@@ -25,8 +25,8 @@ import org.xwiki.properties.annotation.PropertyGroup;
 import org.xwiki.properties.annotation.PropertyHidden;
 import org.xwiki.properties.annotation.PropertyOrder;
 
+import com.xwiki.projectmanagement.chart.macro.ProjectManagementChartMacroParameters;
 import com.xwiki.projectmanagement.internal.chart.displayer.BarChartDisplayer;
-import com.xwiki.projectmanagement.macro.ProjectManagementChartMacroParameters;
 import com.xwiki.projectmanagement.model.WorkItem;
 import com.xwiki.projectmanagement.openproject.OpenProjectChartPreset;
 import com.xwiki.projectmanagement.openproject.OpenProjectChartTypeParams;

@@ -17,7 +17,7 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement.internal.rest;
+package com.xwiki.projectmanagement.internal.chart.rest;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -51,7 +51,7 @@ import com.xwiki.projectmanagement.chart.rest.ChartDisplayerResource;
  */
 @Singleton
 @Component
-@Named("com.xwiki.projectmanagement.internal.rest.DefaultChartDisplayerResource")
+@Named("com.xwiki.projectmanagement.internal.chart.rest.DefaultChartDisplayerResource")
 public class DefaultChartDisplayerResource extends XWikiResource implements ChartDisplayerResource
 {
     /**

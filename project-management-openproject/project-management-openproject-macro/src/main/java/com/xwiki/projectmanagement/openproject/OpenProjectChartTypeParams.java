@@ -23,7 +23,7 @@ import org.xwiki.stability.Unstable;
 
 /**
  * The display type of the {@code typeParams} parameter (the Chart Options) of the OpenProject chart macros: the
- * widget of {@link com.xwiki.projectmanagement.ProjectManagementChartTypeParams}, worded for OpenProject.
+ * widget of {@link com.xwiki.projectmanagement.chart.ProjectManagementChartTypeParams}, worded for OpenProject.
  *
  * @version $Id$
  * @since 1.5.0

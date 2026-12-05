@@ -17,28 +17,14 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement.internal.macro;
-
-import com.xwiki.projectmanagement.macro.ProjectManagementChartMacroParameters;
+package com.xwiki.projectmanagement.chart;
 
 /**
- * Implementation of the abstract project management chart macro for testing purposes.
+ * Interface representing the project management chart type params.
  *
  * @version $Id$
+ * @since 1.2.0-rc-1
  */
-public class TestChartMacro extends AbstractProjectManagementChartMacro<ProjectManagementChartMacroParameters>
+public interface ProjectManagementChartTypeParams
 {
-    /**
-     * Default constructor.
-     */
-    public TestChartMacro()
-    {
-        super("Test Chart", "Test chart macro", ProjectManagementChartMacroParameters.class);
-    }
-
-    @Override
-    public boolean supportsInlineMode()
-    {
-        return false;
-    }
 }
