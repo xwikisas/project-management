@@ -36,6 +36,24 @@
       <type>xar</type>
       <version>${project.version}</version>
     </dependency>
+    <!-- The optional features of the integration, which Maven doesn't resolve transitively: without them, the XIP
+         wouldn't hold them and the offline installations wouldn't get them. -->
+    <dependency>
+      <groupId>com.xwiki.projectmanagement</groupId>
+      <artifactId>project-management-openproject-calendar</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.xwiki.projectmanagement</groupId>
+      <artifactId>project-management-openproject-chart</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.xwiki.projectmanagement</groupId>
+      <artifactId>project-management-openproject-oauth-ui</artifactId>
+      <version>${project.version}</version>
+      <type>xar</type>
+    </dependency>
   </dependencies>
   <build>
     <pluginManagement>
