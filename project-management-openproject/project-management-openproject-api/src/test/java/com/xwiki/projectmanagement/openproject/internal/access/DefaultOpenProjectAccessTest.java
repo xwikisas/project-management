@@ -19,6 +19,7 @@
  */
 package com.xwiki.projectmanagement.openproject.internal.access;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpRequest;
 
@@ -32,15 +33,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.xwiki.component.manager.ComponentLookupException;
-import org.xwiki.component.manager.ComponentManager;
-import org.xwiki.contrib.oidc.OAuth2ClientScriptService;
-import org.xwiki.contrib.oidc.OAuth2Exception;
-import org.xwiki.contrib.oidc.OAuth2TokenStore;
-import org.xwiki.contrib.oidc.auth.store.OIDCClientConfiguration;
-import org.xwiki.contrib.oidc.auth.store.OIDCClientConfigurationStore;
 import org.xwiki.model.reference.DocumentReference;
-import org.xwiki.script.service.ScriptService;
 import org.xwiki.test.LogLevel;
 import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.ComponentTest;
@@ -53,6 +46,7 @@ import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClientBuilder;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClientFactory;
 import com.xwiki.projectmanagement.openproject.auth.OpenProjectAuthenticator;
+import com.xwiki.projectmanagement.openproject.auth.OpenProjectOAuth;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConfiguration;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectAccessMode;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
@@ -60,11 +54,9 @@ import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -100,22 +92,16 @@ class DefaultOpenProjectAccessTest
     private PublicDataClientProvider publicDataClientProvider;
 
     @MockComponent
-    private ComponentManager componentManager;
+    private UserAccountsSupport userAccountsSupport;
 
     @MockComponent
     private Provider<XWikiContext> contextProvider;
-
-    @MockComponent
-    private OIDCClientConfigurationStore oidcClientConfigurationStore;
-
-    @MockComponent
-    private OAuth2TokenStore tokenStore;
 
     @Mock
     private XWikiContext xcontext;
 
     @Mock
-    private OAuth2ClientScriptService oauth2Client;
+    private OpenProjectOAuth oauth;
 
     @Mock
     private OpenProjectApiClientBuilder builder;
@@ -135,8 +121,10 @@ class DefaultOpenProjectAccessTest
         when(this.openProjectConfiguration.getConnection(CONNECTION_NAME)).thenReturn(this.connection);
         when(this.contextProvider.get()).thenReturn(this.xcontext);
         when(this.xcontext.getUserReference()).thenReturn(new DocumentReference("wiki", "XWiki", "user"));
-        when(this.componentManager.getInstance(ScriptService.class, "oauth2client")).thenReturn(this.oauth2Client);
-        when(this.oauth2Client.getAccessToken(CONNECTION_NAME)).thenReturn(ACCESS_TOKEN);
+        // The OpenProject accounts feature is installed.
+        when(this.userAccountsSupport.getOAuth()).thenReturn(this.oauth);
+        UserAccountsMocks.installed(this.userAccountsSupport);
+        when(this.oauth.getAccessToken(CONNECTION_NAME)).thenReturn(ACCESS_TOKEN);
 
         when(this.openProjectApiClientFactory.builder()).thenReturn(this.builder);
         when(this.builder.serverUrl(any())).thenReturn(this.builder);
@@ -169,7 +157,7 @@ class DefaultOpenProjectAccessTest
 
         assertEquals(OpenProjectAccessStatus.NOT_CONFIGURED, result.getStatus());
         assertNull(result.getClient());
-        verifyNoInteractions(this.oauth2Client, this.openProjectApiClientFactory);
+        verifyNoInteractions(this.oauth, this.openProjectApiClientFactory);
         assertEquals("No OpenProject connection named [unknown] is configured.", this.logCapture.getMessage(0));
     }
 
@@ -182,7 +170,7 @@ class DefaultOpenProjectAccessTest
 
         assertEquals(OpenProjectAccessStatus.NOT_CONNECTED, result.getStatus());
         assertNull(result.getClient());
-        verify(this.oauth2Client, never()).getAccessToken(anyString());
+        verify(this.oauth, never()).getAccessToken(anyString());
         verifyNoInteractions(this.openProjectApiClientFactory);
     }
 
@@ -191,7 +179,7 @@ class DefaultOpenProjectAccessTest
     @ValueSource(strings = { "", "  " })
     void resolveWithoutToken(String token) throws Exception
     {
-        when(this.oauth2Client.getAccessToken(CONNECTION_NAME)).thenReturn(token);
+        when(this.oauth.getAccessToken(CONNECTION_NAME)).thenReturn(token);
 
         OpenProjectAccessResult result = this.access.resolve(CONNECTION_NAME);
 
@@ -203,27 +191,34 @@ class DefaultOpenProjectAccessTest
     @Test
     void resolveWhenTheTokenLookupFails() throws Exception
     {
-        when(this.oauth2Client.getAccessToken(CONNECTION_NAME)).thenThrow(new OAuth2Exception("Token error"));
+        // The root cause of the failure is logged, e.g. the error of the OAuth2 client.
+        when(this.oauth.getAccessToken(CONNECTION_NAME))
+            .thenThrow(new ProjectManagementException("Failed", new IOException("Token error")));
 
         OpenProjectAccessResult result = this.access.resolve(CONNECTION_NAME);
 
         assertEquals(OpenProjectAccessStatus.NOT_CONNECTED, result.getStatus());
         assertNull(result.getClient());
         assertEquals("Failed to retrieve the access token for the OpenProject connection [main]. "
-            + "Cause: [OAuth2Exception: Token error].", this.logCapture.getMessage(0));
+            + "Cause: [IOException: Token error].", this.logCapture.getMessage(0));
     }
 
     @Test
-    void resolveWhenTheOAuth2ClientIsMissing() throws Exception
+    void resolveWithoutTheOpenProjectAccountsFeature()
     {
-        when(this.componentManager.getInstance(ScriptService.class, "oauth2client"))
-            .thenThrow(new ComponentLookupException("Missing"));
+        doReturn(false).when(this.userAccountsSupport).allowsUserAccounts(any());
+        when(this.userAccountsSupport.getOAuth()).thenReturn(null);
 
+        // A connection that only lets the users connect their account shows nothing.
+        assertEquals(OpenProjectAccessStatus.NOT_CONNECTED, this.access.resolve(CONNECTION_NAME).getStatus());
+
+        // A connection that also shows the public data shows them to everybody.
+        this.connection.setAccessMode(OpenProjectAccessMode.PUBLIC_DATA_AND_USER_ACCOUNTS);
+        when(this.publicDataClientProvider.getClient(this.connection)).thenReturn(this.anonymousClient);
         OpenProjectAccessResult result = this.access.resolve(CONNECTION_NAME);
-
-        assertEquals(OpenProjectAccessStatus.NOT_CONNECTED, result.getStatus());
-        assertEquals("Failed to retrieve the access token for the OpenProject connection [main]. "
-            + "Cause: [ComponentLookupException: Missing].", this.logCapture.getMessage(0));
+        assertEquals(OpenProjectAccessStatus.ANONYMOUS, result.getStatus());
+        assertSame(this.anonymousClient, result.getClient());
+        verifyNoInteractions(this.oauth);
     }
 
     @Test
@@ -244,7 +239,7 @@ class DefaultOpenProjectAccessTest
     void resolveAnonymousForUsersWithoutToken() throws Exception
     {
         this.connection.setAccessMode(OpenProjectAccessMode.PUBLIC_DATA_AND_USER_ACCOUNTS);
-        when(this.oauth2Client.getAccessToken(CONNECTION_NAME)).thenReturn(null);
+        when(this.oauth.getAccessToken(CONNECTION_NAME)).thenReturn(null);
         when(this.publicDataClientProvider.getClient(this.connection)).thenReturn(this.anonymousClient);
 
         OpenProjectAccessResult result = this.access.resolve(CONNECTION_NAME);
@@ -294,7 +289,7 @@ class DefaultOpenProjectAccessTest
         verify(this.builder).serverUrl(SERVER_URL);
         verify(this.builder, never()).authentication(any());
         // Whatever the connection shows to the users who aren't connected to it.
-        verifyNoInteractions(this.oauth2Client, this.publicDataClientProvider);
+        verifyNoInteractions(this.oauth, this.publicDataClientProvider);
     }
 
     @Test
@@ -314,26 +309,15 @@ class DefaultOpenProjectAccessTest
 
         assertEquals(OpenProjectAccessStatus.ANONYMOUS, result.getStatus());
         assertSame(this.anonymousClient, result.getClient());
-        verifyNoInteractions(this.oauth2Client);
+        verifyNoInteractions(this.oauth);
     }
 
     @Test
     void disconnectDeletesTheToken() throws Exception
     {
-        OIDCClientConfiguration configuration = mock(OIDCClientConfiguration.class);
-        when(this.oidcClientConfigurationStore.getOIDCClientConfiguration(CONNECTION_NAME)).thenReturn(configuration);
-
         this.access.disconnect(CONNECTION_NAME);
 
-        verify(this.tokenStore).deleteToken(configuration);
-    }
-
-    @Test
-    void disconnectWithoutOAuthClient() throws Exception
-    {
-        this.access.disconnect(CONNECTION_NAME);
-
-        verifyNoInteractions(this.tokenStore);
+        verify(this.oauth).disconnect(CONNECTION_NAME);
     }
 
     @Test
@@ -343,19 +327,15 @@ class DefaultOpenProjectAccessTest
 
         this.access.disconnect(CONNECTION_NAME);
 
-        verifyNoInteractions(this.oidcClientConfigurationStore, this.tokenStore);
+        verifyNoInteractions(this.oauth);
     }
 
     @Test
-    void disconnectWhenTheTokenCantBeDeleted() throws Exception
+    void disconnectWithoutTheOpenProjectAccountsFeature() throws Exception
     {
-        OIDCClientConfiguration configuration = mock(OIDCClientConfiguration.class);
-        when(this.oidcClientConfigurationStore.getOIDCClientConfiguration(CONNECTION_NAME)).thenReturn(configuration);
-        doThrow(new OAuth2Exception("Store error")).when(this.tokenStore).deleteToken(configuration);
+        when(this.userAccountsSupport.getOAuth()).thenReturn(null);
 
-        ProjectManagementException exception =
-            assertThrows(ProjectManagementException.class, () -> this.access.disconnect(CONNECTION_NAME));
-
-        assertEquals("Failed to disconnect from the OpenProject connection [main].", exception.getMessage());
+        // Nothing to disconnect.
+        this.access.disconnect(CONNECTION_NAME);
     }
 }

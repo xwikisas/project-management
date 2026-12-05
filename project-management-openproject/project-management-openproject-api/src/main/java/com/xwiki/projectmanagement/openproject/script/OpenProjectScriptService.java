@@ -169,18 +169,30 @@ public class OpenProjectScriptService implements ScriptService
 
     /**
      * @return the names of the configured OpenProject connections to which the users can connect their OpenProject
-     *     account, i.e. whose access mode doesn't only show public data
+     *     account, i.e. whose access mode doesn't only show public data, when the feature providing the OpenProject
+     *     accounts is installed
      * @since 1.4.0
      */
     public List<String> getUserAccountConnections()
     {
         List<String> names = new ArrayList<>();
         for (OpenProjectConnection connection : openProjectConfiguration.getOpenProjectConnections()) {
-            if (connection.getAccessMode().allowsUserAccounts()) {
+            if (this.openProjectAccess.allowsUserAccounts(connection)) {
                 names.add(connection.getConnectionName());
             }
         }
         return names;
+    }
+
+    /**
+     * @return {@code true} if the users can connect their OpenProject account to the connections whose access mode
+     *     allows it, i.e. if the optional "OpenProject Integration - OAuth Accounts" feature is installed
+     * @since 1.6.0
+     */
+    @Unstable
+    public boolean isUserAccountsAvailable()
+    {
+        return this.openProjectAccess.isUserAccountsAvailable();
     }
 
     /**

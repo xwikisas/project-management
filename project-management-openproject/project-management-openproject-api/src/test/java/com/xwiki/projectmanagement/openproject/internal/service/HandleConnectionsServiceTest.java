@@ -40,6 +40,7 @@ import org.xwiki.query.QueryManager;
 import org.xwiki.query.internal.DefaultQuery;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.LogLevel;
+import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.LogCaptureExtension;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.junit5.mockito.InjectMockComponents;
@@ -63,6 +64,8 @@ import com.xwiki.projectmanagement.openproject.OpenProjectApiClientFactory;
 import com.xwiki.projectmanagement.openproject.auth.NoOpAuthenticator;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectAccessMode;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
+import com.xwiki.projectmanagement.openproject.internal.access.UserAccountsSupport;
+import com.xwiki.projectmanagement.openproject.internal.access.UserAccountsMocks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -83,6 +86,7 @@ import static org.mockito.Mockito.when;
  */
 @OldcoreTest
 @ReferenceComponentList
+@ComponentList(ConnectionInputValidator.class)
 class HandleConnectionsServiceTest
 {
     private static final String WIKI = "xwiki";
@@ -126,6 +130,9 @@ class HandleConnectionsServiceTest
     private HandleConnectionsService handleConnectionsService;
 
     @MockComponent
+    private UserAccountsSupport userAccountsSupport;
+
+    @MockComponent
     private QueryManager queryManager;
 
     @MockComponent
@@ -141,6 +148,8 @@ class HandleConnectionsServiceTest
     @BeforeEach
     void setUp() throws Exception
     {
+        // The feature providing the OpenProject accounts of the users is installed.
+        UserAccountsMocks.installed(this.userAccountsSupport);
         this.userResolver = this.componentManager.getInstance(UserReferenceResolver.TYPE_DOCUMENT_REFERENCE,
             "document");
         this.oldcore.getXWikiContext().setUserReference(CURRENT_USER);
@@ -545,6 +554,20 @@ class HandleConnectionsServiceTest
 
         assertEquals("The client id is required to let the users connect their OpenProject account.",
             exception.getMessage());
+        assertNotSaved();
+    }
+
+    @Test
+    void handleConnectionRefusesUserAccountsWithoutTheOpenProjectAccountsFeature() throws Exception
+    {
+        when(this.userAccountsSupport.isInstalled()).thenReturn(false);
+        this.openProjectConnection.setAccessMode(OpenProjectAccessMode.PUBLIC_DATA_AND_USER_ACCOUNTS);
+
+        ConnectionSaveException exception = assertThrows(ConnectionSaveException.class,
+            () -> this.handleConnectionsService.handleConnection(this.openProjectConnection, CONNECTION));
+
+        assertEquals("The users can't connect their OpenProject account: install OpenProject Integration - OAuth "
+            + "Accounts, or let the connection only show the public data.", exception.getMessage());
         assertNotSaved();
     }
 

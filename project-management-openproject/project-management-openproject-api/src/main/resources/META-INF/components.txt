@@ -17,6 +17,7 @@ com.xwiki.projectmanagement.openproject.internal.access.DefaultOpenProjectAccess
 com.xwiki.projectmanagement.openproject.internal.access.PublicDataCacheInvalidationListener
 com.xwiki.projectmanagement.openproject.internal.access.ConnectionTokenCleanupListener
 com.xwiki.projectmanagement.openproject.internal.access.PublicDataClientProvider
+com.xwiki.projectmanagement.openproject.internal.access.UserAccountsSupport
 com.xwiki.projectmanagement.openproject.internal.config.DefaultOpenProjectConfiguration
 com.xwiki.projectmanagement.openproject.internal.config.OpenProjectDocumentConfigurationSource
 com.xwiki.projectmanagement.openproject.script.OpenProjectScriptService
@@ -39,6 +40,7 @@ com.xwiki.projectmanagement.openproject.internal.listener.StyleSetupJobScheduler
 com.xwiki.projectmanagement.openproject.internal.rest.connection.HandleConnections
 com.xwiki.projectmanagement.openproject.internal.rest.workPackages.HandleWorkPackages
 com.xwiki.projectmanagement.openproject.internal.service.HandleConnectionsService
+com.xwiki.projectmanagement.openproject.internal.service.ConnectionInputValidator
 com.xwiki.projectmanagement.openproject.internal.rest.document.DefaultOpenProjectDocumentResource
 com.xwiki.projectmanagement.openproject.internal.rest.document.DefaultOpenProjectSpaceResource
 com.xwiki.projectmanagement.openproject.internal.rest.document.InstanceConnectionResolver

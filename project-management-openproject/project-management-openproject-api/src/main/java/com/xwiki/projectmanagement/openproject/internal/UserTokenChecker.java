@@ -79,6 +79,8 @@ public class UserTokenChecker
 
     private static final String ACCOUNT_REQUIRED = "openproject.oauth.accountrequired";
 
+    private static final String ACCOUNT_UNAVAILABLE = "openproject.oauth.accountunavailable";
+
     private static final List<String> OPEN_PROJECT_CODE_SPACE = Arrays.asList("OpenProject", "Code");
 
     @Inject
@@ -170,14 +172,16 @@ public class UserTokenChecker
             return getMissingConnectionBlock(instance, context);
         }
         // A link to connect an OpenProject account only works for a connection that allows it.
-        boolean userAccounts = connection.getAccessMode().allowsUserAccounts();
+        boolean userAccounts = this.openProjectAccess.allowsUserAccounts(connection);
         if (status == OpenProjectAccessStatus.ANONYMOUS) {
             return userAccounts ? getMessageBlock(instance, ACCOUNT_REQUIRED, true, context)
-                : getMessageBlock(instance, "openproject.oauth.accountunavailable", false, context);
+                : getMessageBlock(instance, ACCOUNT_UNAVAILABLE, false, context);
         }
         if (!userAccounts) {
-            // The connection only shows public data, but OpenProject didn't accept the anonymous requests.
-            return getMessageBlock(instance, "openproject.oauth.publicdataunavailable", false, context);
+            // The connection shows public data, but OpenProject didn't accept the anonymous requests, or it only
+            // shows the data of the users' accounts, which they can't connect without the feature providing them.
+            return getMessageBlock(instance, connection.getAccessMode().showsPublicData()
+                ? "openproject.oauth.publicdataunavailable" : ACCOUNT_UNAVAILABLE, false, context);
         }
         return getMessageBlock(instance, this.l10n.getTranslation(notAuthorizedHint).render(),
             "openproject.oauth.notauthorized", context.isInline());
@@ -198,7 +202,7 @@ public class UserTokenChecker
     public List<Block> getWarningBlock(String instance, Block hint, boolean inline)
     {
         OpenProjectConnection connection = this.openProjectConfiguration.getConnection(instance);
-        boolean connectLink = connection != null && connection.getAccessMode().allowsUserAccounts()
+        boolean connectLink = this.openProjectAccess.allowsUserAccounts(connection)
             && openProjectAccess.resolve(instance).getStatus() == OpenProjectAccessStatus.ANONYMOUS;
         return getMessageBlock(instance, hint, connectLink ? ACCOUNT_REQUIRED : null, inline);
     }
@@ -255,7 +259,7 @@ public class UserTokenChecker
     {
         OpenProjectConnection connection = this.openProjectConfiguration.getConnection(instance);
         XWikiContext xContext = this.contextProvider.get();
-        if (connection == null || !connection.getAccessMode().allowsUserAccounts()
+        if (!this.openProjectAccess.allowsUserAccounts(connection)
             || xContext.getUserReference() == null)
         {
             return null;

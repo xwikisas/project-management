@@ -84,10 +84,20 @@
                 &lt;/strong&gt;
               &lt;/legend&gt;
               &lt;p class="xHint"&gt;$escapetool.xml($services.localization.render('openproject.config.accessModeDescription'))&lt;/p&gt;
+              ## The users can't connect their OpenProject account without OpenProject Integration - OAuth Accounts: the
+              ## access modes that need it are shown, so that the stored one of a connection is kept when it's edited,
+              ## but can't be chosen.
+              #set ($userAccountsAvailable = $services.openproject.userAccountsAvailable)
+              #if (!$userAccountsAvailable)
+                &lt;p class="xHint" id="access-mode-unavailable-hint"&gt;$escapetool.xml($services.localization.render('openproject.config.userAccountsUnavailable'))&lt;/p&gt;
+              #end
               #foreach ($accessMode in ['USER_ACCOUNTS', 'PUBLIC_DATA_AND_USER_ACCOUNTS', 'PUBLIC_DATA'])
-                &lt;div class="radio"&gt;
+                #set ($disabled = !$userAccountsAvailable &amp;&amp; $accessMode != 'PUBLIC_DATA')
+                &lt;div class="radio#if ($disabled) disabled#end"&gt;
                   &lt;label&gt;
-                    &lt;input type="radio" name="access-mode" value="$accessMode"#if ($foreach.first) checked#end&gt;
+                    ## The default access mode is the first one that can be chosen.
+                    #set ($checked = ($userAccountsAvailable &amp;&amp; $foreach.first) || (!$userAccountsAvailable &amp;&amp; $accessMode == 'PUBLIC_DATA'))
+                    &lt;input type="radio" name="access-mode" value="$accessMode"#if ($checked) checked#end#if ($disabled) disabled#end&gt;
                     $escapetool.xml($services.localization.render("openproject.config.accessMode.$accessMode"))
                     &lt;span class="xHint"&gt;$escapetool.xml($services.localization.render("openproject.config.accessMode.${accessMode}.description"))&lt;/span&gt;
                   &lt;/label&gt;
@@ -406,7 +416,7 @@
 require(["jquery", "xwiki-l10n!openproject.config"], function ($, l10n) {
   // The OAuth application (client id and secret) is only needed when the users can connect their OpenProject account.
   function getAccessMode() {
-    return $("input[name='access-mode']:checked").val() || "USER_ACCOUNTS";
+    return $("input[name='access-mode']:checked").val() || $("input[name='access-mode']:enabled").first().val();
   }
 
   function updateOAuthApplicationFields() {
@@ -417,7 +427,10 @@ require(["jquery", "xwiki-l10n!openproject.config"], function ($, l10n) {
     const radio = $("input[name='access-mode']").filter(function () {
       return this.value == accessMode;
     });
-    (radio.length ? radio : $("input[name='access-mode'][value='USER_ACCOUNTS']")).prop("checked", true);
+    // The access mode of an edited connection is kept even when it can't be chosen anymore (the users can't connect
+    // their account without OpenProject Integration - OAuth Accounts): its save is refused until another one is
+    // chosen. The default access mode is the first one that can be chosen.
+    (radio.length ? radio : $("input[name='access-mode']:enabled").first()).prop("checked", true);
     updateOAuthApplicationFields();
   }
 
@@ -490,7 +503,7 @@ require(["jquery", "xwiki-l10n!openproject.config"], function ($, l10n) {
       $("#client-id").val("");
       $("#client-secret").val("");
       $("#client-secret-keep-hint").prop("hidden", true);
-      setAccessMode("USER_ACCOUNTS");
+      setAccessMode();
 
       const connectionsSpace = XWiki.Model.resolve(
         "OpenProject.Code.OpenProjectConfigurations",

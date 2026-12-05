@@ -1,0 +1,91 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.5" reference="OpenProject.Code.OAuthTranslations" locale="">
+  <web>OpenProject.Code</web>
+  <name>OAuthTranslations</name>
+  <language/>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>OAuthTranslations</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>openproject.config.authorize.notAllowed=The OpenProject connection {0} doesn''t let users connect their OpenProject account.
+openproject.userprofile.menu=OpenProject
+openproject.userprofile.title=OpenProject Accounts
+openproject.userprofile.description=Connect your OpenProject account to see, in this wiki, the OpenProject data that your account can access. Without connecting it, you only see the public data of the connections that show it, if any.
+openproject.userprofile.noConnections=No OpenProject connection of this wiki lets users connect their OpenProject account.
+openproject.userprofile.connection=Connection
+openproject.userprofile.server=Server
+openproject.userprofile.status=Status
+openproject.userprofile.actions=Actions
+openproject.userprofile.connected=Connected
+openproject.userprofile.notConnected=Not connected
+openproject.userprofile.connect=Connect
+openproject.userprofile.disconnect=Disconnect
+openproject.userprofile.disconnected=Your OpenProject account has been disconnected from {0}.
+openproject.userprofile.disconnectFailed=Failed to disconnect your OpenProject account from {0}.</content>
+  <object>
+    <name>OpenProject.Code.OAuthTranslations</name>
+    <number>0</number>
+    <className>XWiki.TranslationDocumentClass</className>
+    <guid>c6b8290c-2939-4981-a3ae-0da3139a1959</guid>
+    <class>
+      <name>XWiki.TranslationDocumentClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <scope>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>scope</name>
+        <number>1</number>
+        <prettyName>Scope</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>GLOBAL|WIKI|USER|ON_DEMAND</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </scope>
+    </class>
+    <property>
+      <scope>WIKI</scope>
+    </property>
+  </object>
+</xwikidoc>
