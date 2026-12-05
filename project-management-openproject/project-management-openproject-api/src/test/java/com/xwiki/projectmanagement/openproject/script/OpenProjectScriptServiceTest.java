@@ -37,6 +37,7 @@ import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccess;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessResult;
 import com.xwiki.projectmanagement.openproject.model.WikiPageLink;
+import com.xwiki.projectmanagement.openproject.internal.access.UserAccountsMocks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -162,12 +163,26 @@ class OpenProjectScriptServiceTest
     @Test
     void getUserAccountConnections()
     {
+        UserAccountsMocks.installed(this.openProjectAccess);
         when(this.openProjectConfiguration.getOpenProjectConnections()).thenReturn(List.of(
             connection("users", OpenProjectAccessMode.USER_ACCOUNTS),
             connection("both", OpenProjectAccessMode.PUBLIC_DATA_AND_USER_ACCOUNTS),
             connection("public", OpenProjectAccessMode.PUBLIC_DATA)));
 
         assertEquals(List.of("users", "both"), this.scriptService.getUserAccountConnections());
+        assertTrue(this.scriptService.isUserAccountsAvailable());
+    }
+
+    @Test
+    void getUserAccountConnectionsWithoutTheOpenProjectAccountsFeature()
+    {
+        when(this.openProjectConfiguration.getOpenProjectConnections()).thenReturn(List.of(
+            connection("users", OpenProjectAccessMode.USER_ACCOUNTS),
+            connection("both", OpenProjectAccessMode.PUBLIC_DATA_AND_USER_ACCOUNTS)));
+
+        // The access isn't stubbed: the feature providing the OpenProject accounts isn't installed.
+        assertEquals(List.of(), this.scriptService.getUserAccountConnections());
+        assertFalse(this.scriptService.isUserAccountsAvailable());
     }
 
     @Test

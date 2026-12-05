@@ -211,8 +211,7 @@ public abstract class AbstractOpenProjectDirectMacro<P extends OpenProjectInstan
     {
         OpenProjectConnection connection = openProjectConfiguration.getConnection(instance);
         OpenProjectAccessStatus status = openProjectAccess.resolve(instance).getStatus();
-        if (status != OpenProjectAccessStatus.ANONYMOUS || connection == null
-            || !connection.getAccessMode().allowsUserAccounts())
+        if (status != OpenProjectAccessStatus.ANONYMOUS || !this.openProjectAccess.allowsUserAccounts(connection))
         {
             return Collections.emptyList();
         }

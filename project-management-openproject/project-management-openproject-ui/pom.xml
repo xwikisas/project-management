@@ -43,12 +43,6 @@
   </properties>
   <dependencies>
     <dependency>
-      <groupId>org.xwiki.contrib.oidc</groupId>
-      <artifactId>oauth2-client</artifactId>
-      <version>${contrib.oauth2.version}</version>
-      <scope>runtime</scope>
-    </dependency>
-    <dependency>
       <groupId>com.xwiki.projectmanagement</groupId>
       <artifactId>project-management-openproject-macro</artifactId>
       <version>${project.version}</version>
@@ -62,6 +56,13 @@
       <groupId>com.xwiki.projectmanagement</groupId>
       <artifactId>project-management-openproject-chart</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.xwiki.projectmanagement</groupId>
+      <artifactId>project-management-openproject-oauth-ui</artifactId>
+      <version>${project.version}</version>
+      <type>xar</type>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>com.xwiki.projectmanagement</groupId>
@@ -97,15 +98,6 @@
       <version>${platform.version}</version>
       <type>xar</type>
       <scope>runtime</scope>
-    </dependency>
-    <dependency>
-      <!-- Required to display the OpenProject user profile UIX. -->
-      <groupId>org.xwiki.platform</groupId>
-      <artifactId>xwiki-platform-user-profile-ui</artifactId>
-      <version>${platform.version}</version>
-      <type>xar</type>
-      <scope>runtime</scope>
-      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>org.xwiki.platform</groupId>

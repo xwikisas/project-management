@@ -27,27 +27,20 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.xwiki.component.annotation.Component;
-import org.xwiki.component.manager.ComponentLookupException;
-import org.xwiki.component.manager.ComponentManager;
-import org.xwiki.contrib.oidc.OAuth2ClientScriptService;
-import org.xwiki.contrib.oidc.OAuth2Exception;
-import org.xwiki.contrib.oidc.OAuth2TokenStore;
-import org.xwiki.contrib.oidc.auth.store.OIDCClientConfiguration;
-import org.xwiki.contrib.oidc.auth.store.OIDCClientConfigurationStore;
-import org.xwiki.script.service.ScriptService;
 
 import com.xpn.xwiki.XWikiContext;
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClientFactory;
 import com.xwiki.projectmanagement.openproject.auth.BearerTokenAuthenticator;
+import com.xwiki.projectmanagement.openproject.auth.OpenProjectOAuth;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConfiguration;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 
 /**
  * Default implementation of {@link OpenProjectAccess}, based on the OAuth2 tokens that the users get when they
- * connect their OpenProject account. The users without a token get anonymous access to the connections that show their
- * public data.
+ * connect their OpenProject account (see {@link OpenProjectOAuth}, provided by an optional feature). The users without
+ * a token get anonymous access to the connections that show their public data.
  *
  * @version $Id$
  * @since 1.4.0
@@ -56,8 +49,6 @@ import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 @Singleton
 public class DefaultOpenProjectAccess implements OpenProjectAccess
 {
-    private static final String OAUTH_COMPONENT_NAME = "oauth2client";
-
     @Inject
     private OpenProjectConfiguration openProjectConfiguration;
 
@@ -68,13 +59,7 @@ public class DefaultOpenProjectAccess implements OpenProjectAccess
     private PublicDataClientProvider publicDataClientProvider;
 
     @Inject
-    private ComponentManager componentManager;
-
-    @Inject
-    private OIDCClientConfigurationStore oidcClientConfigurationStore;
-
-    @Inject
-    private OAuth2TokenStore tokenStore;
+    private UserAccountsSupport userAccountsSupport;
 
     @Inject
     private Provider<XWikiContext> contextProvider;
@@ -94,7 +79,7 @@ public class DefaultOpenProjectAccess implements OpenProjectAccess
         // Guests have no user to attach an OAuth token to, and the users can't connect their OpenProject account to a
         // connection that only shows public data (a token obtained before its access mode changed is ignored).
         String accessToken = this.contextProvider.get().getUserReference() != null
-            && connection.getAccessMode().allowsUserAccounts() ? getAccessToken(connectionName) : null;
+            && allowsUserAccounts(connection) ? getAccessToken(connectionName) : null;
         if (StringUtils.isNotBlank(accessToken)) {
             return OpenProjectAccessResult.authenticated(this.openProjectApiClientFactory.builder()
                 .serverUrl(connection.getServerURL())
@@ -130,11 +115,13 @@ public class DefaultOpenProjectAccess implements OpenProjectAccess
 
     private String getAccessToken(String connectionName)
     {
+        OpenProjectOAuth oauth = this.userAccountsSupport.getOAuth();
+        if (oauth == null) {
+            return null;
+        }
         try {
-            OAuth2ClientScriptService oauth2Client =
-                this.componentManager.getInstance(ScriptService.class, OAUTH_COMPONENT_NAME);
-            return oauth2Client.getAccessToken(connectionName);
-        } catch (ComponentLookupException | OAuth2Exception e) {
+            return oauth.getAccessToken(connectionName);
+        } catch (ProjectManagementException e) {
             this.logger.warn("Failed to retrieve the access token for the OpenProject connection [{}]. Cause: [{}].",
                 connectionName, ExceptionUtils.getRootCauseMessage(e));
             return null;
@@ -144,19 +131,22 @@ public class DefaultOpenProjectAccess implements OpenProjectAccess
     @Override
     public void disconnect(String connectionName) throws ProjectManagementException
     {
-        if (this.contextProvider.get().getUserReference() == null) {
-            return;
+        // Without the OpenProject accounts feature, there's no token to delete.
+        OpenProjectOAuth oauth = this.userAccountsSupport.getOAuth();
+        if (this.contextProvider.get().getUserReference() != null && oauth != null) {
+            oauth.disconnect(connectionName);
         }
-        try {
-            OIDCClientConfiguration configuration =
-                this.oidcClientConfigurationStore.getOIDCClientConfiguration(connectionName);
-            // The connections that only show public data have no OAuth client configuration, hence no token.
-            if (configuration != null) {
-                this.tokenStore.deleteToken(configuration);
-            }
-        } catch (Exception e) {
-            throw new ProjectManagementException(
-                String.format("Failed to disconnect from the OpenProject connection [%s].", connectionName), e);
-        }
+    }
+
+    @Override
+    public boolean allowsUserAccounts(OpenProjectConnection connection)
+    {
+        return this.userAccountsSupport.allowsUserAccounts(connection);
+    }
+
+    @Override
+    public boolean isUserAccountsAvailable()
+    {
+        return this.userAccountsSupport.isInstalled();
     }
 }
