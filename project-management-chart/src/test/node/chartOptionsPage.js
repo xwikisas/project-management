@@ -22,14 +22,17 @@
 // the browsers (chartTypeParams.js), with the libraries that XWiki gives it: jQuery and Tom Select (the suggest widget
 // of XWiki 18+). The Group By parameter is displayed above, as by property_picker.vm, with its script
 // (propertyParameter.js), and the fields that the pickers enhance are hidden from the assistive technologies, as the
-// OpenProject macros do (macroEditorLayout.js#hideEnhancedFields).
+// OpenProject macros do (macroEditorLayout.js#hideEnhancedFields). These two scripts are the ones of
+// project-management-macro, read from its sources.
 import jquery from "jquery";
 import TomSelect from "tom-select";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { loadAmdModule } from "./amdModule.js";
+import { loadAmdModule } from "../../../../project-management-macro/src/test/node/amdModule.js";
 
 const RESOURCES = resolve(import.meta.dirname, "../../main/resources");
+// The resources of project-management-macro, which the chart editor uses.
+const MACRO_RESOURCES = resolve(import.meta.dirname, "../../../../project-management-macro/src/main/resources");
 
 // The suggest widget of XWiki (xwiki-selectize), with its settings that matter here: a Tom Select instance exposed as
 // the selectize property of the input, whose list of values is appended to the body.
@@ -141,9 +144,9 @@ export function displayChartOptions(chartOptions, chartType = "line", value = ""
   const require = (dependencies, onLoad) => onLoad(...dependencies.map((dependency) =>
     dependency.startsWith("xwiki-l10n!") ? l10n : modules[dependency]));
   loadAmdModule("macro/macroEditorLayout.js").hideEnhancedFields(jquery(".macro-editor"));
-  for (const script of ["propertyParameter.js", "chartTypeParams.js"]) {
-    new Function("define", "require", "XWiki",
-      readFileSync(resolve(RESOURCES, "js/projectmanagement/macro", script), "utf-8"))(define, require, XWiki);
+  for (const script of [resolve(MACRO_RESOURCES, "js/projectmanagement/macro/propertyParameter.js"),
+    resolve(RESOURCES, "js/projectmanagement/macro/chartTypeParams.js")]) {
+    new Function("define", "require", "XWiki", readFileSync(script, "utf-8"))(define, require, XWiki);
   }
   return notifications;
 }

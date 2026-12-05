@@ -74,6 +74,7 @@
     <module>project-management-api</module>
     <module>project-management-livedata</module>
     <module>project-management-macro</module>
+    <module>project-management-chart</module>
     <module>project-management-openproject</module>
     <module>project-management-relations</module>
     <module>project-management-calendar</module>

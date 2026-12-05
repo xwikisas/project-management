@@ -22,7 +22,7 @@ package com.xwiki.projectmanagement.macro;
 /**
  * Helper interface for the {@link com.xwiki.projectmanagement.internal.macro.ProjectManagementAsyncRenderer} so the
  * class will be able to render {@link com.xwiki.projectmanagement.internal.macro.AbstractProjectManagementMacro},
- * {@link com.xwiki.projectmanagement.internal.macro.AbstractProjectManagementChartMacro} or any other project
+ * {@link com.xwiki.projectmanagement.internal.chart.macro.AbstractProjectManagementChartMacro} or any other project
  * management specific macros.
  *
  * @version $Id$
