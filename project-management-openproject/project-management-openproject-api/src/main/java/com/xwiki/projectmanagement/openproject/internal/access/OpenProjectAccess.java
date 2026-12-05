@@ -23,6 +23,7 @@ import org.xwiki.component.annotation.Role;
 
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
+import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 
 /**
  * Decides how the current user reaches a configured OpenProject connection, and provides the client to call it with.
@@ -59,4 +60,18 @@ public interface OpenProjectAccess
      * @throws ProjectManagementException if the token can't be deleted
      */
     void disconnect(String connectionName) throws ProjectManagementException;
+
+    /**
+     * @param connection an OpenProject connection, or {@code null}
+     * @return {@code true} if the users can connect their OpenProject account to the given connection: its access mode
+     *     allows it, and the optional feature providing the OpenProject accounts is installed
+     * @since 1.6.0
+     */
+    boolean allowsUserAccounts(OpenProjectConnection connection);
+
+    /**
+     * @return {@code true} if the optional feature providing the OpenProject accounts of the users is installed
+     * @since 1.6.0
+     */
+    boolean isUserAccountsAvailable();
 }

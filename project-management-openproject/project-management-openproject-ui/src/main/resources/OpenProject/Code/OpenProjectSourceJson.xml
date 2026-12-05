@@ -84,6 +84,7 @@
     "rows" : []
   })
 
+  #set ($userAccountsAvailable = $services.openproject.userAccountsAvailable)
   #foreach ($result in $results)
     #set ($documentReference = $services.model.serialize($result.getDocumentReference(), 'default'))
     #set ($connectionName = "$!result.getValue('connectionName')")
@@ -94,8 +95,9 @@
     #if (!$publicDataModes.contains($accessMode))
       #set ($accessMode = 'USER_ACCOUNTS')
     #end
-    ## The users can't connect their OpenProject account when the connection only shows public data.
-    #set ($userAccounts = $accessMode != 'PUBLIC_DATA')
+    ## The users can't connect their OpenProject account when the connection only shows public data, or without
+    ## OpenProject Integration - OAuth Accounts.
+    #set ($userAccounts = $accessMode != 'PUBLIC_DATA' &amp;&amp; $userAccountsAvailable)
     #set ($connectionNameHtml = "&lt;span class='text-muted'&gt;$escapetool.xml($connectionName)&lt;/span&gt;")
     ## Only link to web addresses.
     #set ($lowerCaseServerURL = $serverURL.toLowerCase())
@@ -116,7 +118,11 @@
       #set ($clientSecretHtml = $clientIdHtml)
       ## Nothing to authorize: everybody calls OpenProject anonymously.
       #set ($isAuthorizedToOP = true)
-      #set ($isAuthorizedLabel = $services.localization.render('openproject.config.notApplicable'))
+      #if ($accessMode == 'PUBLIC_DATA')
+        #set ($isAuthorizedLabel = $services.localization.render('openproject.config.notApplicable'))
+      #else
+        #set ($isAuthorizedLabel = $services.localization.render('openproject.config.userAccountsUnavailable'))
+      #end
     #end
     #set ($authLink = $xwiki.getURL('OpenProject.Code.RenewOAuthConnection', 'view', $escapetool.url({
         'connectionName': $connectionName,

@@ -55,6 +55,7 @@ import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccess;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessResult;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessStatus;
+import com.xwiki.projectmanagement.openproject.internal.access.UserAccountsMocks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -63,6 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -115,6 +117,8 @@ class UserTokenCheckerTest
     @BeforeEach
     void setUp()
     {
+        // The feature providing the OpenProject accounts of the users is installed.
+        UserAccountsMocks.installed(this.openProjectAccess);
         when(this.contextProvider.get()).thenReturn(this.xcontext);
         when(this.xcontext.getUserReference()).thenReturn(new DocumentReference("wiki", "XWiki", "user"));
 
@@ -224,6 +228,14 @@ class UserTokenCheckerTest
         mockConnection(CONNECTION_NAME, OpenProjectAccessMode.PUBLIC_DATA_AND_USER_ACCOUNTS);
         when(this.xcontext.getUserReference()).thenReturn(null);
         assertNull(this.checker.getConnectURL(CONNECTION_NAME, page));
+    }
+
+    @Test
+    void noConnectURLWithoutTheOpenProjectAccountsFeature()
+    {
+        doReturn(false).when(this.openProjectAccess).allowsUserAccounts(any());
+
+        assertNull(this.checker.getConnectURL(CONNECTION_NAME, new DocumentReference("wiki", "Edited", "Page")));
     }
 
     @Test
@@ -389,6 +401,24 @@ class UserTokenCheckerTest
             this.macroContext);
 
         assertEquals(List.of(this.accountRequiredHint), result.get(0).getChildren());
+    }
+
+    @Test
+    void accountUnavailableWarningWithoutTheOpenProjectAccountsFeature()
+    {
+        doReturn(false).when(this.openProjectAccess).allowsUserAccounts(any());
+
+        // The connection only shows the data of the accounts of the users, which they can't connect.
+        mockConnection(CONNECTION_NAME, OpenProjectAccessMode.USER_ACCOUNTS);
+        List<Block> result = this.checker.getWarningBlock(CONNECTION_NAME, OpenProjectAccessStatus.NOT_CONNECTED,
+            false, this.macroContext);
+        assertEquals(List.of(this.accountUnavailableHint), result.get(0).getChildren());
+
+        // The connection also shows the public data, which OpenProject didn't accept to show.
+        mockConnection(CONNECTION_NAME, OpenProjectAccessMode.PUBLIC_DATA_AND_USER_ACCOUNTS);
+        result = this.checker.getWarningBlock(CONNECTION_NAME, OpenProjectAccessStatus.NOT_CONNECTED, false,
+            this.macroContext);
+        assertEquals(List.of(this.publicDataUnavailableHint), result.get(0).getChildren());
     }
 
     @Test

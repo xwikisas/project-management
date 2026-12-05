@@ -141,6 +141,8 @@ abstract class AbstractDirectMacroTest
         connection.setAccessMode(accessMode);
         when(this.openProjectConfiguration.getConnection("main")).thenReturn(connection);
         when(this.openProjectAccess.resolve("main")).thenReturn(OpenProjectAccessResult.anonymous(this.apiClient));
+        // The feature providing the OpenProject accounts of the users is installed.
+        when(this.openProjectAccess.allowsUserAccounts(connection)).thenReturn(accessMode.allowsUserAccounts());
         List<Block> warning = List.of(new WordBlock("connect"));
         when(this.userTokenChecker.getWarningBlock("main", OpenProjectAccessStatus.ANONYMOUS, true, this.context))
             .thenReturn(warning);

@@ -109,11 +109,6 @@
       <scope>test</scope>
     </dependency>
     <dependency>
-      <groupId>org.xwiki.contrib.oidc</groupId>
-      <artifactId>oauth2-client</artifactId>
-      <version>${contrib.oauth2.version}</version>
-    </dependency>
-    <dependency>
       <groupId>org.xwiki.platform</groupId>
       <artifactId>xwiki-platform-rest-api</artifactId>
       <version>${platform.version}</version>

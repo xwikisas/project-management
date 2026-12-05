@@ -36,6 +36,8 @@
     <module>project-management-openproject-macro</module>
     <module>project-management-openproject-calendar</module>
     <module>project-management-openproject-chart</module>
+    <module>project-management-openproject-oauth</module>
+    <module>project-management-openproject-oauth-ui</module>
     <module>project-management-openproject-ui</module>
     <module>project-management-openproject-api</module>
     <module>project-management-openproject-xip</module>
