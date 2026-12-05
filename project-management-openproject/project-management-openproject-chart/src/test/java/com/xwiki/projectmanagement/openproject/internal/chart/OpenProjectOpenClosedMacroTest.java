@@ -17,7 +17,7 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement.openproject.internal.macro;
+package com.xwiki.projectmanagement.openproject.internal.chart;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -55,8 +55,8 @@ import com.xwiki.projectmanagement.internal.source.WorkItemSourceReader;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.model.WorkItem;
 import com.xwiki.projectmanagement.openproject.internal.OpenProjectMacroTestUtils;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectChartMacroParameters;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectOpenClosedMacroParameters;
+import com.xwiki.projectmanagement.openproject.chart.macro.OpenProjectChartMacroParameters;
+import com.xwiki.projectmanagement.openproject.chart.macro.OpenProjectOpenClosedMacroParameters;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;

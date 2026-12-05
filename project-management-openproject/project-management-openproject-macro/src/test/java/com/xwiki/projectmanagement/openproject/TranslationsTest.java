@@ -34,6 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Checks the translations of the OpenProject macros.
@@ -73,18 +74,28 @@ class TranslationsTest
     @ValueSource(strings = { "", "_fr", "_de" })
     void apostrophesOfTranslationsWithoutParameter(String locale) throws Exception
     {
+        assertEquals(List.of(), getDoubledApostrophes(locale));
+    }
+
+    /**
+     * @param locale the suffix of the translation bundle, e.g. {@code _fr}
+     * @return the keys of the translations without parameter whose apostrophes are doubled, in the bundle of the
+     *     module under test (the first one on the class path), also used by the modules of the optional features
+     */
+    static List<String> getDoubledApostrophes(String locale) throws Exception
+    {
         Properties translations = new Properties();
-        try (InputStream input = getClass().getResourceAsStream("/ApplicationResources" + locale + ".properties")) {
+        try (InputStream input =
+            TranslationsTest.class.getResourceAsStream("/ApplicationResources" + locale + ".properties"))
+        {
             assertNotNull(input);
             translations.load(input);
         }
 
-        List<String> doubled = translations.stringPropertyNames().stream().sorted().filter(key -> {
+        return translations.stringPropertyNames().stream().sorted().filter(key -> {
             String value = translations.getProperty(key);
             return value.contains("''") && !PARAMETER.matcher(value).find();
         }).collect(Collectors.toList());
-
-        assertEquals(List.of(), doubled);
     }
 
     /**
@@ -100,12 +111,14 @@ class TranslationsTest
             FILTER_BUILDER_LABELS.stream().map(key -> "macro.filter." + key),
             Stream.of(SERIES_NO_FILTER, SERIES_SUMMARY));
         // The options of the chart types (see DefaultChartDisplayerResource) are worded by the client as well.
-        Stream<String> sourceAndChartKeys = translations.stringPropertyNames().stream()
+        List<String> sourceAndChartKeys = translations.stringPropertyNames().stream()
             .filter(key -> key.startsWith(GENERIC_PREFIX + "macro.source.")
                 || key.startsWith(GENERIC_PREFIX + "chart."))
-            .map(key -> key.substring(GENERIC_PREFIX.length()));
+            .map(key -> key.substring(GENERIC_PREFIX.length())).collect(Collectors.toList());
+        // The generic wording of the chart options is checked only if its translations are found.
+        assertTrue(sourceAndChartKeys.contains("chart.pie.parameter.metric.description"));
 
-        List<String> workItemLabels = Stream.concat(filterBuilderKeys, sourceAndChartKeys).sorted().filter(key -> {
+        List<String> workItemLabels = Stream.concat(filterBuilderKeys, sourceAndChartKeys.stream()).sorted().filter(key -> {
             String label = translations.getProperty(OPENPROJECT_PREFIX + key,
                 translations.getProperty(GENERIC_PREFIX + key, ""));
             return label.toLowerCase().contains("work item");
