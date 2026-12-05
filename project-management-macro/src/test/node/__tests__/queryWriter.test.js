@@ -51,11 +51,12 @@ describe("queryWriter", () => {
    */
   describe.each([["table", cases.table], ["random", cases.random]])("round trip of the %s cases", (kind, kindCases) => {
     it.each(kindCases.map((roundTripCase) => [roundTripCase.query, roundTripCase]))("%s", (query, roundTripCase) => {
-      expect(queryWriter.toQuery(roundTripCase.filters, toNames(roundTripCase.names))).toBe(query);
-      // The parsed filters are read back into the filters of the builder, which are written as the same query.
+      expect(queryWriter.toQuery(roundTripCase.filters, toNames(roundTripCase.names), roundTripCase.sort)).toBe(query);
+      // The parsed filters are read back into the filters of the builder, which are written as the same query, with
+      // the order read (which the Java test checks), written back as it is.
       const read = readParsedFilters(queryWriter, roundTripCase.parsed);
       expect(describeFilters(read.filters)).toEqual(describeFilters(roundTripCase.filters));
-      expect(queryWriter.toQuery(read.filters, read.names)).toBe(query);
+      expect(queryWriter.toQuery(read.filters, read.names, roundTripCase.sort)).toBe(query);
     });
   });
 

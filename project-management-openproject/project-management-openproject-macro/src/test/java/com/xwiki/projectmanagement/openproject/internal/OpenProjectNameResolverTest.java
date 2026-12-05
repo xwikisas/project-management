@@ -128,6 +128,36 @@ class OpenProjectNameResolverTest
     }
 
     @Test
+    void checkSortFailsOnAPropertyThatOpenProjectCantSort() throws Exception
+    {
+        WorkPackageField labels = new WorkPackageField();
+        labels.setKey("customField1");
+        labels.setName("Labels");
+        labels.setSortable(false);
+        when(this.workPackageFieldsCache.getFields(INSTANCE, this.access))
+            .thenReturn(new OpenProjectWorkItemFields(List.of(labels)));
+
+        this.resolver.checkSort(INSTANCE, List.of(new LiveDataQuery.SortEntry("dueDate", true),
+            new LiveDataQuery.SortEntry("status", false)));
+        for (String property : List.of("Labels", "colour")) {
+            List<LiveDataQuery.SortEntry> sort = List.of(new LiveDataQuery.SortEntry(property));
+            assertEquals(String.format("The work packages can't be sorted on the property [%s]: use the id of a "
+                + "sortable work package property, for example status, priority or dueDate, or the name of a custom "
+                + "field.", property), assertThrows(MacroExecutionException.class,
+                    () -> this.resolver.checkSort(INSTANCE, sort)).getMessage());
+        }
+
+        // Without the fields of the instance, the properties aren't checked.
+        when(this.workPackageFieldsCache.getFields(INSTANCE, this.access))
+            .thenThrow(new WorkItemRetrievalException("Failed", 500));
+        this.resolver.checkSort(INSTANCE, List.of(new LiveDataQuery.SortEntry("colour")));
+
+        // Nor when the instance can't be used: the macro reports it.
+        when(this.openProjectAccess.resolve(INSTANCE)).thenReturn(OpenProjectAccessResult.notConfigured());
+        this.resolver.checkSort(INSTANCE, List.of(new LiveDataQuery.SortEntry("colour")));
+    }
+
+    @Test
     void resolveFailsOnConditionsThatOpenProjectCantApply() throws Exception
     {
         WorkPackageField labels = new WorkPackageField();

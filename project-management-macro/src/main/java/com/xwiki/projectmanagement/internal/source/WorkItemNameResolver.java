@@ -48,4 +48,17 @@ public interface WorkItemNameResolver
      *     message naming the property (and the value)
      */
     List<LiveDataQuery.Filter> resolve(List<LiveDataQuery.Filter> filters) throws MacroExecutionException;
+
+    /**
+     * Checks the properties of the order read from the content (e.g. the {@code ORDER BY} of a query). By default,
+     * the order isn't checked.
+     *
+     * @param sort the sort entries read from the content
+     * @throws MacroExecutionException if the work items can't be sorted on a property, the message naming it
+     * @since 1.6.0
+     */
+    default void checkSort(List<LiveDataQuery.SortEntry> sort) throws MacroExecutionException
+    {
+        // The order isn't checked.
+    }
 }

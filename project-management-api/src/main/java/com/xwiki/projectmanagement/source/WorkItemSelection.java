@@ -32,7 +32,8 @@ import org.xwiki.stability.Unstable;
 /**
  * The work items selected by the content of a macro, as read by a {@link WorkItemSource}. The selected work items are
  * the ones matching all the parts of the selection: the filters, the listed work items, if any, and the client
- * specific values.
+ * specific values. The selection can also give the order in which the work items are displayed by default (e.g. the
+ * {@code ORDER BY} of a query), which the {@code sort} parameter of the macro overrides, property by property.
  *
  * @version $Id$
  * @since 1.5.0
@@ -46,6 +47,8 @@ public final class WorkItemSelection
 
     private final Map<String, String> clientScope;
 
+    private final List<LiveDataQuery.SortEntry> sort;
+
     /**
      * @param filters the filters on the work item properties, as written in the content (e.g. with the names of the
      *     values, which the client resolves), or an empty list
@@ -56,6 +59,13 @@ public final class WorkItemSelection
      */
     public WorkItemSelection(List<LiveDataQuery.Filter> filters, List<String> ids, Map<String, String> clientScope)
     {
+        this(filters, ids, clientScope, Collections.emptyList());
+    }
+
+    private WorkItemSelection(List<LiveDataQuery.Filter> filters, List<String> ids, Map<String, String> clientScope,
+        List<LiveDataQuery.SortEntry> sort)
+    {
+        this.sort = Collections.unmodifiableList(new ArrayList<>(sort));
         this.filters = Collections.unmodifiableList(new ArrayList<>(filters));
         this.ids = Collections.unmodifiableList(new ArrayList<>(ids));
         this.clientScope = Collections.unmodifiableMap(new LinkedHashMap<>(clientScope));
@@ -111,5 +121,26 @@ public final class WorkItemSelection
     public Map<String, String> getClientScope()
     {
         return this.clientScope;
+    }
+
+    /**
+     * @param sort the order in which the work items are displayed by default, the first sort entry being applied
+     *     first, or an empty list
+     * @return a copy of this selection with the given order
+     * @since 1.6.0
+     */
+    public WorkItemSelection withSort(List<LiveDataQuery.SortEntry> sort)
+    {
+        return new WorkItemSelection(this.filters, this.ids, this.clientScope, sort);
+    }
+
+    /**
+     * @return the order in which the work items are displayed by default (e.g. the {@code ORDER BY} of a query), the
+     *     first sort entry being applied first, or an empty list to keep the order of the macro
+     * @since 1.6.0
+     */
+    public List<LiveDataQuery.SortEntry> getSort()
+    {
+        return this.sort;
     }
 }

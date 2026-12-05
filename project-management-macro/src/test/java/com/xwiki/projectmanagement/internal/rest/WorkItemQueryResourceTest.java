@@ -51,8 +51,20 @@ class WorkItemQueryResourceTest
         assertEquals(200, response.getStatus());
         assertEquals("{\"filters\":[{\"property\":\"project\",\"constraints\":[{\"operator\":\"=\","
             + "\"value\":\"17\",\"name\":true}]},{\"property\":\"status\",\"constraints\":[{\"operator\":\"o\","
-            + "\"value\":\"\"}]},{\"property\":\"type\",\"constraints\":[{\"operator\":\"=\",\"value\":\"1\"}]}]}",
+            + "\"value\":\"\"}]},{\"property\":\"type\",\"constraints\":[{\"operator\":\"=\",\"value\":\"1\"}]}],"
+            + "\"sort\":[]}",
             response.getEntity());
+    }
+
+    @Test
+    void getFiltersReturnsTheOrder() throws Exception
+    {
+        Response response = this.resource.getFilters("status = 1 ORDER BY dueDate DESC, \"My field\"");
+
+        assertEquals(200, response.getStatus());
+        assertEquals("{\"filters\":[{\"property\":\"status\",\"constraints\":[{\"operator\":\"=\",\"value\":\"1\"}]}],"
+            + "\"sort\":[{\"property\":\"dueDate\",\"descending\":true},"
+            + "{\"property\":\"My field\",\"descending\":false}]}", response.getEntity());
     }
 
     @Test
@@ -73,6 +85,10 @@ class WorkItemQueryResourceTest
         assertEquals(400, response.getStatus());
         assertEquals("{\"message\":\"The filters can't show the days relative to today, used on [dueDate].\"}",
             response.getEntity());
+        // The order of the query is returned with the error, so that the builder keeps it.
+        assertEquals("{\"message\":\"The filters can't show the days relative to today, used on [dueDate].\","
+            + "\"sort\":[{\"property\":\"priority\",\"descending\":false}]}",
+            this.resource.getFilters("dueDate <= -3d ORDER BY priority").getEntity());
         // Today is a day that the filters show.
         assertEquals(200, this.resource.getFilters("dueDate = today()").getStatus());
     }
@@ -96,7 +112,7 @@ class WorkItemQueryResourceTest
         // The keyword is written back without quotes, the quoted name with quotes.
         assertEquals("{\"filters\":[{\"property\":\"targetVersion\",\"constraints\":[{\"operator\":\"=\","
             + "\"value\":\"open\"}]},{\"property\":\"type\",\"constraints\":[{\"operator\":\"=\",\"value\":\"open\","
-            + "\"name\":true},{\"operator\":\"=\",\"value\":\"Locked\"}]}]}", response.getEntity());
+            + "\"name\":true},{\"operator\":\"=\",\"value\":\"Locked\"}]}],\"sort\":[]}", response.getEntity());
     }
 
     @Test

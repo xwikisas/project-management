@@ -32,6 +32,7 @@ import org.xwiki.livedata.LiveDataQuery;
 
 import com.xwiki.projectmanagement.exception.WorkItemSourceException;
 import com.xwiki.projectmanagement.source.WorkItemName;
+import com.xwiki.projectmanagement.source.WorkItemSelection;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -251,10 +252,10 @@ class WorkItemQueryParserTest
             Arguments.of("= 1", "Syntax error at position 1: expected a property, but found [=]."),
             Arguments.of("AND status = 1", "Syntax error at position 1: expected a property, but found [AND]."),
             Arguments.of("project = xwiki status = 1",
-                "Syntax error at position 17: expected AND or the end of the query, but found [status]."),
-            Arguments.of("status=1AND type=2", "Syntax error at position 13: expected AND or the end of the query, but "
+                "Syntax error at position 17: expected AND, ORDER BY or the end of the query, but found [status]."),
+            Arguments.of("status=1AND type=2", "Syntax error at position 13: expected AND, ORDER BY or the end of the query, but "
                 + "found [type]."),
-            Arguments.of("status = 1 2", "Syntax error at position 12: expected AND or the end of the query, but found "
+            Arguments.of("status = 1 2", "Syntax error at position 12: expected AND, ORDER BY or the end of the query, but found "
                 + "[2]."),
             Arguments.of("project = xwiki AND", "Syntax error at position 20: expected a property, but the query ends."),
             Arguments.of("project = xwiki AND AND type = 1",
@@ -267,14 +268,34 @@ class WorkItemQueryParserTest
             // Unsupported features.
             Arguments.of("project = xwiki OR project = 2",
                 "OR (at position 17) is not supported yet: the query can only combine conditions with AND."),
-            Arguments.of("project = 1 ORDER BY status",
-                "ORDER BY (at position 13) is not supported yet: the query can only combine conditions with AND."),
             Arguments.of("(project = 1)",
                 "Parentheses (at position 1) are not supported yet: the query can only combine conditions with AND."),
             Arguments.of("NOT project = 1",
                 "NOT (at position 1) is not supported yet: the query can only combine conditions with AND."),
             Arguments.of("type = 1 AND not project = 1",
                 "NOT (at position 14) is not supported yet: the query can only combine conditions with AND."),
+            // Order.
+            Arguments.of("project = 1 ORDER status", "Syntax error at position 13: expected AND, ORDER BY or the end "
+                + "of the query, but found [ORDER]."),
+            Arguments.of("ORDER BY", "Syntax error at position 9: expected a property, but the query ends."),
+            Arguments.of("ORDER BY status,", "Syntax error at position 17: expected a property, but the query ends."),
+            Arguments.of("ORDER BY (status)", "Syntax error at position 10: expected a property, but found [(]."),
+            Arguments.of("ORDER BY status dueDate", "Syntax error at position 17: expected ASC, DESC, ',' or the end "
+                + "of the query, but found [dueDate]."),
+            Arguments.of("ORDER BY status DESC dueDate", "Syntax error at position 22: expected ',' or the end of the "
+                + "query, but found [dueDate]."),
+            Arguments.of("ORDER BY status AND type = 1", "Syntax error at position 17: expected ASC, DESC, ',' or the "
+                + "end of the query, but found [AND]."),
+            Arguments.of("ORDER BY DESC", "Syntax error at position 10: expected a property, but found [DESC]."),
+            Arguments.of("ORDER BY status, and", "Syntax error at position 18: expected a property, but found [and]."),
+            Arguments.of("ORDER BY \"Effort, days\" DESC", "The property [Effort, days] at position 10 can't be "
+                + "sorted: its name is empty or contains a comma or a colon."),
+            Arguments.of("ORDER BY \"Phase: 2\"", "The property [Phase: 2] at position 10 can't be sorted: its name "
+                + "is empty or contains a comma or a colon."),
+            Arguments.of("ORDER BY \"\"", "The property [] at position 10 can't be sorted: its name is empty or "
+                + "contains a comma or a colon."),
+            Arguments.of("ORDER BY status, priority, status DESC",
+                "The property [status] is sorted twice, the second time at position 28."),
             // Quotes.
             Arguments.of("project = \"xwiki", "Syntax error at position 11: the quoted value isn't closed."),
             Arguments.of("\"", "Syntax error at position 1: the quoted value isn't closed."),
@@ -364,9 +385,35 @@ class WorkItemQueryParserTest
         assertEquals(expectedMessage, exception.getMessage());
     }
 
+    static Stream<Arguments> orderedQueries()
+    {
+        return Stream.of(
+            Arguments.of("status = open ORDER BY dueDate DESC, priority", "status: o ", "dueDate desc, priority asc"),
+            Arguments.of("ORDER BY dueDate", "", "dueDate asc"),
+            Arguments.of("order by \"My field\" desc, status ASC", "", "My field desc, status asc"),
+            Arguments.of("status = 1 AND type = 2 ORDER BY type", "status: = 1; type: = 2", "type asc"),
+            // ORDER and BY alone are names.
+            Arguments.of("order = 1 AND by = 2 ORDER BY order", "order: = 1; by: = 2", "order asc"),
+            Arguments.of("ORDER BY \"desc\" DESC, \"and\"", "", "desc desc, and asc"),
+            Arguments.of("status = 1", "status: = 1", "")
+        );
+    }
+
+    @ParameterizedTest
+    @MethodSource("orderedQueries")
+    void read(String query, String expectedFilters, String expectedSort) throws Exception
+    {
+        WorkItemSelection selection = WorkItemQueryParser.read(query);
+
+        assertEquals(expectedFilters, describe(selection.getFilters()));
+        assertEquals(expectedSort, selection.getSort().stream()
+            .map(entry -> entry.getProperty() + (entry.isDescending() ? " desc" : " asc"))
+            .collect(Collectors.joining(", ")));
+    }
+
     /**
      * Random sequences of the tokens of the grammar (and of other characters) are either parsed into one filter or more,
-     * or rejected with a syntax error: nothing else is thrown.
+     * or into an order, or rejected with a syntax error: nothing else is thrown.
      */
     @Test
     void parseRandomQueries()
@@ -374,7 +421,7 @@ class WorkItemQueryParserTest
         String[] pieces = { "status", "dueDate", "\"Custom field\"", "=", "!=", "~", "!~", ">=", "<=", ">", "<", "IN",
             "NOT", "ALL", "IS", "EMPTY", "AND", "OR", "ORDER", "BY", "(", ")", ",", "\"", "\\", "\"a b\"", "1", "-1",
             "1.5", "me", "open", "closed", "today()", "thisWeek()", "today", "2026-11-21", "2026-02-30", "-3d", "2w",
-            "0d", "99999d", "é", "!", "\u00A0", " ", "\t" };
+            "0d", "99999d", "é", "!", "\u00A0", " ", "\t", "ORDER BY", "ASC", "DESC" };
         Random random = new Random(337);
         int parsed = 0;
         for (int i = 0; i < 20000; i++) {
@@ -384,9 +431,10 @@ class WorkItemQueryParserTest
                 query.append(pieces[random.nextInt(pieces.length)]).append(random.nextBoolean() ? " " : "");
             }
             try {
-                List<LiveDataQuery.Filter> filters = WorkItemQueryParser.parse(query.toString());
-                assertFalse(filters.isEmpty(), query::toString);
-                filters.forEach(filter -> assertFalse(filter.getConstraints().isEmpty(), query::toString));
+                WorkItemSelection selection = WorkItemQueryParser.read(query.toString());
+                assertFalse(selection.getFilters().isEmpty() && selection.getSort().isEmpty(), query::toString);
+                selection.getFilters()
+                    .forEach(filter -> assertFalse(filter.getConstraints().isEmpty(), query::toString));
                 parsed++;
             } catch (WorkItemSourceException e) {
                 assertNotNull(e.getMessage(), query::toString);

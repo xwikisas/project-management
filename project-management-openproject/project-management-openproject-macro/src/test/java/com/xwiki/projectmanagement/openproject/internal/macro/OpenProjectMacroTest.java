@@ -351,6 +351,25 @@ class OpenProjectMacroTest
     }
 
     @Test
+    void sortsTheWorkPackagesByTheOrderOfTheQueryAndTheSortParameter() throws Exception
+    {
+        WorkItemSource source = mock(WorkItemSource.class);
+        List<LiveDataQuery.SortEntry> order =
+            List.of(new LiveDataQuery.SortEntry("dueDate", true), new LiveDataQuery.SortEntry("status", false));
+        when(source.read(eq("ORDER BY dueDate DESC, status"), any()))
+            .thenReturn(WorkItemSelection.ofFilters(List.of()).withSort(order));
+        useSource("query", source);
+        this.parameters.setSort("status:desc");
+
+        this.macro.execute(this.parameters, "ORDER BY dueDate DESC, status", this.context);
+
+        // The sort parameter wins on the properties that both sort.
+        assertEquals("status:desc,dueDate:desc", this.parameters.getSort());
+        // The properties of the order are checked on the instance of the macro.
+        verify(this.nameResolver).checkSort("main", order);
+    }
+
+    @Test
     void displaysTheSavedQueryLinkedInTheContent() throws Exception
     {
         useSource("openproject/url", new OpenProjectUrlWorkItemSource());

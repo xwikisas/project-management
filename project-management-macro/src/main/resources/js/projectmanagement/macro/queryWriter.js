@@ -36,7 +36,7 @@ define([], function () {
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
   // A day relative to today, e.g. -3d or 2w.
   const RELATIVE_DAY = /^[+-]?\d{1,5}[dw]$/i;
-  const KEYWORDS = ['and', 'or', 'not', 'in', 'all', 'is', 'empty', 'order'];
+  const KEYWORDS = ['and', 'or', 'not', 'in', 'all', 'is', 'empty', 'order', 'asc', 'desc'];
   // The values read as keywords when they're not quoted: all the open or closed statuses (or versions), the locked
   // versions, and the current user.
   const VALUE_KEYWORDS = ['open', 'closed', 'locked', 'me'];
@@ -65,9 +65,11 @@ define([], function () {
    * @param filters the Live Data filters, e.g. [{property: 'status', constraints: [{operator: '=', value: '1'}]}]
    * @param names the values read as names from the query, by property (a Map of Sets): a name made of digits, or
    *   looking like a keyword, is written between quotes, so that it isn't read as an id or a keyword
-   * @return the query, e.g. status = 1
+   * @param sort the order of the work items, written as the ORDER BY of the query, e.g.
+   *   [{property: 'dueDate', descending: true}], or nothing
+   * @return the query, e.g. status = 1 ORDER BY dueDate DESC
    */
-  let toQuery = function (filters, names) {
+  let toQuery = function (filters, names, sort) {
     // A value written unquoted is read as an id when it's a number, and as a keyword when it's me, open, closed or
     // locked: a name looking so is quoted.
     let quoteValue = function (property, value) {
@@ -195,7 +197,8 @@ define([], function () {
         }
       });
     });
-    return clauses.join(' AND ');
+    let orderBy = (sort || []).map(entry => quote(entry.property) + (entry.descending ? ' DESC' : '')).join(', ');
+    return [clauses.join(' AND '), orderBy && 'ORDER BY ' + orderBy].filter(part => part).join(' ');
   };
 
   // A date property without "on or before" and "on or after" operators shows them as a range of dates.

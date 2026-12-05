@@ -118,13 +118,13 @@ class QueryWorkItemSourceTest
                 + "NOT IN, ALL IN, IS EMPTY or IS NOT EMPTY), but the query ends."),
             Arguments.of("project = ", "Syntax error at position 11: expected a value, but the query ends."),
             Arguments.of("project = xwiki status = 1",
-                "Syntax error at position 17: expected AND or the end of the query, but found [status]."),
+                "Syntax error at position 17: expected AND, ORDER BY or the end of the query, but found [status]."),
             Arguments.of("project = xwiki AND",
                 "Syntax error at position 20: expected a property, but the query ends."),
             Arguments.of("project = xwiki OR project = 2",
                 "OR (at position 17) is not supported yet: the query can only combine conditions with AND."),
-            Arguments.of("project = 1 ORDER BY status",
-                "ORDER BY (at position 13) is not supported yet: the query can only combine conditions with AND."),
+            Arguments.of("project = 1 ORDER BY status status",
+                "Syntax error at position 29: expected ASC, DESC, ',' or the end of the query, but found [status]."),
             Arguments.of("(project = 1)",
                 "Parentheses (at position 1) are not supported yet: the query can only combine conditions with AND."),
             Arguments.of("NOT project = 1",
@@ -179,6 +179,18 @@ class QueryWorkItemSourceTest
         assertEquals(expectedMessage, exception.getMessage());
         // The macro error box displays the message of the root cause.
         assertNull(exception.getCause());
+    }
+
+    @Test
+    void readsTheOrderOfTheQuery() throws Exception
+    {
+        WorkItemSelection selection = this.source.read("project = 1 ORDER BY dueDate DESC, status", CONTEXT);
+
+        assertEquals("project: = 1", describe(selection.getFilters()));
+        assertEquals(List.of("dueDate", "status"),
+            selection.getSort().stream().map(LiveDataQuery.SortEntry::getProperty).collect(Collectors.toList()));
+        assertEquals(List.of(true, false),
+            selection.getSort().stream().map(LiveDataQuery.SortEntry::isDescending).collect(Collectors.toList()));
     }
 
     @Test

@@ -1,0 +1,12 @@
+.runTransformations
+.#-----------------------------------------------------
+.input|xwiki/2.0
+.# Query source test - the ORDER BY of the query orders the work items, as the sort parameter does.
+.#-----------------------------------------------------
+{{test displayer="list" limit="2"}}
+order by identifier DESC
+{{/test}}
+.#-----------------------------------------------------
+.expect|xhtml/1.0
+.#-----------------------------------------------------
+<ul><li>#WorkItem2 Do this thing!</li><li><del><span class="wikiexternallink"><a target="_blank" rel="noopener noreferrer" href="http://xwiki.com/id/1">#WorkItem1</a></span> Do this thing!</del></li></ul><p><span class="wikiexternallink"><a target="_blank" rel="noopener noreferrer" href="http://xwiki.com/workitems?filters=0&amp;sort=identifier">... and 2 more test work items</a></span></p>

@@ -31,23 +31,28 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.commons.lang3.StringUtils;
 import org.xwiki.livedata.LiveDataQuery;
 
 import com.xwiki.projectmanagement.exception.WorkItemSourceException;
 import com.xwiki.projectmanagement.model.WorkItem;
 import com.xwiki.projectmanagement.source.WorkItemName;
+import com.xwiki.projectmanagement.source.WorkItemSelection;
 
 /**
- * Parses a textual query on work items, such as {@code project = xwiki AND status = closed}, into Live Data filters.
- * The grammar is:
+ * Parses a textual query on work items, such as {@code project = xwiki AND status = closed ORDER BY dueDate DESC}, into
+ * Live Data filters and sort entries. The grammar is:
  *
  * <pre>
- * query      := clause ("AND" clause)*
+ * query      := condition ["ORDER" "BY" sortKey ("," sortKey)*]
+ *             | "ORDER" "BY" sortKey ("," sortKey)*
+ * condition  := clause ("AND" clause)*
  * clause     := property ("=" | "!=" | "~" | "!~" | "&gt;=" | "&lt;=" | "&gt;" | "&lt;") value
  *             | property ["NOT" | "ALL"] "IN" "(" value ("," value)* ")"
  *             | property "IS" ["NOT"] "EMPTY"
  * property   := word | quoted
  * value      := word | quoted | "today()" | "thisWeek()"
+ * sortKey    := property ["ASC" | "DESC"]
  * </pre>
  *
  * The keywords ignore the case, the property names don't (they are the ids of the Live Data properties, for example
@@ -75,8 +80,12 @@ import com.xwiki.projectmanagement.source.WorkItemName;
  * </ul>
  * The operators of the constraints are the ones of the filters of the project management clients, for example
  * {@code !} for {@code !=}, {@code *} for {@code IS NOT EMPTY}, {@code t} for {@code = today()} or {@code <t-} for
- * {@code <= -3d}. {@code OR}, {@code NOT} before a clause, parentheses and {@code ORDER BY} are rejected as not
- * supported yet.
+ * {@code <= -3d}. {@code OR}, {@code NOT} before a clause and parentheses are rejected as not supported yet.
+ * <p>
+ * {@code ORDER BY} gives the order in which the work items are displayed, as in JQL: by the first property, then by
+ * the next ones for the work items having the same values, in ascending order unless {@code DESC} follows the
+ * property; a property can only be sorted once, and its name can't contain a comma or a colon. {@code ASC},
+ * {@code DESC}, {@code AND}, {@code OR} and {@code NOT} are written between quotes to be sorted on.
  *
  * @version $Id$
  * @since 1.5.0
@@ -144,6 +153,21 @@ final class WorkItemQueryParser
 
     private static final String IS = "IS";
 
+    private static final String ORDER = "ORDER";
+
+    private static final String BY = "BY";
+
+    private static final String ASC = "ASC";
+
+    private static final String DESC = "DESC";
+
+    private static final String EXPECTED_PROPERTY = "a property";
+
+    /**
+     * The keywords that can't be the name of a sorted property without quotes.
+     */
+    private static final Set<String> SORT_KEYWORDS = Set.of(ASC, DESC, AND, OR, NOT);
+
     // The verb agreeing with an unsupported feature.
     private static final String SINGULAR = "is";
 
@@ -179,6 +203,8 @@ final class WorkItemQueryParser
     private final List<LiveDataQuery.Filter> filters = new ArrayList<>();
 
     private final Map<String, DateRange> dateRanges = new LinkedHashMap<>();
+
+    private final Map<String, LiveDataQuery.SortEntry> sort = new LinkedHashMap<>();
 
     private enum TokenType
     {
@@ -383,34 +409,105 @@ final class WorkItemQueryParser
     /**
      * @param query the query, for example {@code project = xwiki AND status IN (1, 2)}
      * @return the filters of the query, one by clause (the bounds of a date property being merged into one filter),
-     *     in the order of the clauses
+     *     in the order of the clauses, or an empty list for a query made of an {@code ORDER BY} only
      * @throws WorkItemSourceException if the query isn't valid, the message giving the position of the error and what
      *     was expected
      */
     static List<LiveDataQuery.Filter> parse(String query) throws WorkItemSourceException
     {
+        return read(query).getFilters();
+    }
+
+    /**
+     * @param query the query, for example {@code project = xwiki AND status IN (1, 2) ORDER BY dueDate DESC}
+     * @return the work items selected by the query: its filters, as returned by {@link #parse(String)}, and the sort
+     *     entries of its {@code ORDER BY}, in the order of the properties (an empty list without {@code ORDER BY})
+     * @throws WorkItemSourceException if the query isn't valid, the message giving the position of the error and what
+     *     was expected
+     * @since 1.6.0
+     */
+    static WorkItemSelection read(String query) throws WorkItemSourceException
+    {
         return new WorkItemQueryParser(tokenize(query)).parseQuery();
     }
 
-    private List<LiveDataQuery.Filter> parseQuery() throws WorkItemSourceException
+    private WorkItemSelection parseQuery() throws WorkItemSourceException
     {
-        while (true) {
-            parseClause();
-            Token token = next();
-            if (token.type == TokenType.END) {
-                break;
-            } else if (token.isKeyword(OR)) {
-                throw unsupported(OR, SINGULAR, token);
-            } else if (token.isKeyword("ORDER")) {
-                throw unsupported("ORDER BY", SINGULAR, token);
-            } else if (!token.isKeyword(AND)) {
-                throw syntaxError(token, "AND or the end of the query");
-            }
+        if (isOrderBy()) {
+            parseOrderBy();
+        } else {
+            parseCondition();
         }
         for (DateRange range : this.dateRanges.values()) {
             addDateRange(range);
         }
-        return this.filters;
+        return WorkItemSelection.ofFilters(this.filters).withSort(new ArrayList<>(this.sort.values()));
+    }
+
+    private void parseCondition() throws WorkItemSourceException
+    {
+        while (true) {
+            parseClause();
+            if (isOrderBy()) {
+                parseOrderBy();
+                return;
+            }
+            Token token = next();
+            if (token.type == TokenType.END) {
+                return;
+            } else if (token.isKeyword(OR)) {
+                throw unsupported(OR, SINGULAR, token);
+            } else if (!token.isKeyword(AND)) {
+                throw syntaxError(token, "AND, ORDER BY or the end of the query");
+            }
+        }
+    }
+
+    /**
+     * @return whether the next tokens are {@code ORDER BY} ({@code ORDER} alone can be the name of a property)
+     */
+    private boolean isOrderBy()
+    {
+        return peek().isKeyword(ORDER) && this.index + 1 < this.tokens.size()
+            && this.tokens.get(this.index + 1).isKeyword(BY);
+    }
+
+    private Token parseSortedProperty() throws WorkItemSourceException
+    {
+        Token property = next();
+        if ((property.type != TokenType.WORD && property.type != TokenType.QUOTED)
+            || SORT_KEYWORDS.stream().anyMatch(property::isKeyword))
+        {
+            throw syntaxError(property, EXPECTED_PROPERTY);
+        } else if (property.text.isEmpty() || StringUtils.containsAny(property.text, ",:")) {
+            // The order is passed to the displayers as the sort parameter, e.g. status:asc,dueDate:desc.
+            throw new WorkItemSourceException(String.format("The property [%s] at position %d can't be sorted: "
+                + "its name is empty or contains a comma or a colon.", property.text, property.position));
+        } else if (this.sort.containsKey(property.text)) {
+            throw new WorkItemSourceException(String.format("The property [%s] is sorted twice, the second time "
+                + "at position %d.", property.text, property.position));
+        }
+        return property;
+    }
+
+    private void parseOrderBy() throws WorkItemSourceException
+    {
+        // ORDER BY
+        next();
+        next();
+        while (true) {
+            Token property = parseSortedProperty();
+            boolean hasDirection = peek().isKeyword(ASC) || peek().isKeyword(DESC);
+            boolean descending = hasDirection && next().isKeyword(DESC);
+            this.sort.put(property.text, new LiveDataQuery.SortEntry(property.text, descending));
+            Token token = next();
+            if (token.type == TokenType.END) {
+                return;
+            } else if (!token.isSymbol(COMMA)) {
+                throw syntaxError(token, hasDirection ? "',' or the end of the query"
+                    : "ASC, DESC, ',' or the end of the query");
+            }
+        }
     }
 
     private void parseClause() throws WorkItemSourceException
@@ -441,7 +538,7 @@ final class WorkItemQueryParser
         } else if (token.isKeyword(NOT)) {
             throw unsupported(NOT, SINGULAR, token);
         } else if ((token.type != TokenType.WORD && token.type != TokenType.QUOTED) || token.isKeyword(AND)) {
-            throw syntaxError(token, "a property");
+            throw syntaxError(token, EXPECTED_PROPERTY);
         }
         return token.text;
     }

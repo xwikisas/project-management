@@ -79,6 +79,10 @@ public class WorkItemSourceReader
 
     private static final String FILTERS = "filters";
 
+    private static final String SORT_SEPARATOR = ":";
+
+    private static final String COMMA = ",";
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Inject
@@ -90,10 +94,11 @@ public class WorkItemSourceReader
      * @return the work items selected by the macro: when the content is empty, its filters and identifier, unchanged;
      *     otherwise, its filters combined with the filters read from the content (whose names are resolved by the
      *     name resolver of the request, if any, the names left being written as text, and whose filters on the same
-     *     property are combined into one), and the identifier read from the content
+     *     property are combined into one), the identifier read from the content, and the order of the content, if
+     *     any, merged with the sort parameter of the request (see {@link #mergeSort(String, List)})
      * @throws MacroExecutionException if the source doesn't exist, if the content isn't valid for the source, if
      *     the content is used with a parameter it replaces, if the name resolver of the request rejects a property of a
-     *     query or fails to resolve a name, or if the filters on the same property can't be combined
+     *     query or of its order or fails to resolve a name, or if the filters on the same property can't be combined
      */
     public WorkItemSourceResult read(WorkItemSourceRequest request) throws MacroExecutionException
     {
@@ -113,11 +118,53 @@ public class WorkItemSourceReader
         String identifier = clientScope.remove(IDENTIFIER);
         // The identifier holds either the listed work items or a link: the listed work items win.
         if (!selection.getIds().isEmpty()) {
-            identifier = String.join(",", selection.getIds());
+            identifier = String.join(COMMA, selection.getIds());
         }
         String filters = request.isFiltersReplaced() ? null : request.getFilters();
         return new WorkItemSourceResult(mergeFilters(filters, getFilters(request, source, selection)), identifier,
-            clientScope);
+            clientScope, getSort(request, selection));
+    }
+
+    /**
+     * @return the {@code sort} parameter of the request followed by the order of the selection on the properties that
+     *     it doesn't sort, or {@code null} to keep the {@code sort} parameter when the selection has no order
+     */
+    private static String getSort(WorkItemSourceRequest request, WorkItemSelection selection)
+        throws MacroExecutionException
+    {
+        if (selection.getSort().isEmpty()) {
+            return null;
+        }
+        if (request.getNameResolver() != null) {
+            request.getNameResolver().checkSort(selection.getSort());
+        }
+        return mergeSort(request.getSort(), selection.getSort());
+    }
+
+    /**
+     * Merges the {@code sort} parameter of a macro with the order given by its content, the {@code sort} parameter
+     * overriding the order of the content property by property.
+     *
+     * @param sort the {@code sort} parameter of the macro, e.g. {@code status:asc}, or {@code null}
+     * @param sortEntries the order given by the content (e.g. the {@code ORDER BY} of a query, or the sort of a link)
+     * @return the sort parameter followed by the given sort entries on the properties that it doesn't sort, in the
+     *     format of the sort parameter
+     * @since 1.6.0
+     */
+    public static String mergeSort(String sort, List<LiveDataQuery.SortEntry> sortEntries)
+    {
+        Map<String, String> entries = new LinkedHashMap<>();
+        for (String entry : StringUtils.split(StringUtils.defaultString(sort), COMMA)) {
+            String property = StringUtils.trim(StringUtils.substringBefore(entry, SORT_SEPARATOR));
+            if (!property.isEmpty()) {
+                entries.putIfAbsent(property, StringUtils.trim(entry));
+            }
+        }
+        for (LiveDataQuery.SortEntry sortEntry : sortEntries) {
+            entries.putIfAbsent(sortEntry.getProperty(),
+                sortEntry.getProperty() + SORT_SEPARATOR + (sortEntry.isDescending() ? "desc" : "asc"));
+        }
+        return String.join(COMMA, entries.values());
     }
 
     /**

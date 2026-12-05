@@ -73,12 +73,14 @@ const XWIKI = {
  * editor does: the filter builder in its container, bound by filterParameter.js, which reads the query.
  *
  * @param response the failed request reading the query
+ * @param read the response of the server when it reads the query, instead of the failed request
  */
-async function editQuery(response) {
+async function editQuery(response, read) {
   await displayFilterBuilder([STATUS], L10N);
   $(".proj-manag-constraint-builder").wrap($("<div data-builder-role='query'></div>").attr(WARNINGS));
   $("[data-builder-role='query']").data("pmPendingInput", { type: "query", value: QUERY });
-  vi.spyOn($, "get").mockImplementation(() => $.Deferred().reject(response).promise());
+  vi.spyOn($, "get").mockImplementation(() => (read ? $.Deferred().resolve(read) : $.Deferred().reject(response))
+    .promise());
   const dependencies = [$, window.FilterBuilder, loadQueryWriter(), loadAmdModule("macro/queryEdits.js")];
   const require = (names, onLoad) => onLoad(...(names.length > 1 ? dependencies : []));
   require.config = () => {};
@@ -143,5 +145,42 @@ describe("the matching filters of a query that the server can't read", () => {
     $(".proj-manag-constraints .proj-manag-constraint-value").val("1").trigger("change");
     expect(getWarning()).toBe("");
     expect(getSummary()).toBe("Selects the work packages where Status is one of New.");
+  });
+});
+
+describe("the order of a query", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    $(document).off();
+  });
+
+  /**
+   * Selects New in a new filter on the status, and returns the query that the macro editor saves then.
+   */
+  function editFilters() {
+    const builder = window.FilterBuilder.instances.get($(".proj-manag-constraint-builder")[0]);
+    builder.addFilter({ property: "status" });
+    $(".proj-manag-constraints .proj-manag-constraint-value").val("1").trigger("change");
+    const holder = {};
+    $("[data-builder-role='query']").trigger("pm:collectQuery", [holder]);
+    return holder.query;
+  }
+
+  it("is written back once the filters are edited", async () => {
+    await editQuery(null, { filters: [], sort: [{ property: "dueDate", descending: true },
+      { property: "desc", descending: false }] });
+
+    expect(editFilters()).toBe('status = 1 ORDER BY dueDate DESC, "desc"');
+  });
+
+  it("is kept when the query can't be shown as filters", async () => {
+    await editQuery({
+      status: 400,
+      statusText: "Bad Request",
+      responseJSON: { message: "The filters can't show the days relative to today, used on [dueDate].",
+        sort: [{ property: "priority", descending: false }] },
+    });
+
+    expect(editFilters()).toBe("status = 1 ORDER BY priority");
   });
 });

@@ -46,6 +46,6 @@ public class QueryWorkItemSource implements WorkItemSource
     @Override
     public WorkItemSelection read(String content, WorkItemSourceContext context) throws WorkItemSourceException
     {
-        return WorkItemSelection.ofFilters(WorkItemQueryParser.parse(content));
+        return WorkItemQueryParser.read(content);
     }
 }
