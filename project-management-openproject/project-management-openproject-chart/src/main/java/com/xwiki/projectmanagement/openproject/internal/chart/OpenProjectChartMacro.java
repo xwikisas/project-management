@@ -1,4 +1,4 @@
-package com.xwiki.projectmanagement.openproject.internal.macro;
+package com.xwiki.projectmanagement.openproject.internal.chart;
 
 /*
  * See the NOTICE file distributed with this work for additional
@@ -46,7 +46,7 @@ import com.xwiki.projectmanagement.openproject.internal.OpenProjectClient;
 import com.xwiki.projectmanagement.openproject.internal.OpenProjectLinkChecker;
 import com.xwiki.projectmanagement.openproject.internal.OpenProjectNameResolver;
 import com.xwiki.projectmanagement.openproject.internal.UserTokenChecker;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectChartMacroParameters;
+import com.xwiki.projectmanagement.openproject.chart.macro.OpenProjectChartMacroParameters;
 
 /**
  * Display data retrieved from OpenProject in charts.

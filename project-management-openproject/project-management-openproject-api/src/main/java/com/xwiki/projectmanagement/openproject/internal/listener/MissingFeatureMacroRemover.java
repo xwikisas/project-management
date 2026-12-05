@@ -26,9 +26,12 @@ import javax.inject.Singleton;
 
 import org.xwiki.component.annotation.Component;
 import org.xwiki.rendering.block.Block;
+import org.xwiki.rendering.block.GroupBlock;
 import org.xwiki.rendering.block.HeaderBlock;
 import org.xwiki.rendering.block.MacroBlock;
+import org.xwiki.rendering.block.MetaDataBlock;
 import org.xwiki.rendering.block.SectionBlock;
+import org.xwiki.rendering.block.XDOM;
 import org.xwiki.rendering.macro.MacroId;
 import org.xwiki.rendering.macro.MacroManager;
 
@@ -49,6 +52,8 @@ public class MissingFeatureMacroRemover
     private static final Set<String> OPTIONAL_MACROS =
         Set.of(ProjectMacroRestrictor.CHART_MACRO, "openprojectopenclosed", "openprojectcalendar");
 
+    private static final String CONTAINER_MACRO = "container";
+
     @Inject
     private MacroManager macroManager;
 
@@ -63,19 +68,41 @@ public class MissingFeatureMacroRemover
     }
 
     /**
-     * Removes the given macro, and its section if it only held the macro, e.g. the "Project Calendar" section of a
-     * page created from a template when the calendar is uninstalled.
+     * Removes the given macro, and the layout blocks that held only the macro: the columns of the container holding the
+     * charts of a page created from the space template, the container once all its charts are removed, and their
+     * section ("Project Health Charts") once it only has its heading. Any other block (a table cell, a box with a
+     * title, ...) is kept, even when it's left empty, since the users may have customized the template.
      *
      * @param macroBlock a macro of a feature that isn't installed
      */
     public void remove(MacroBlock macroBlock)
     {
-        Block parent = macroBlock.getParent();
-        parent.removeBlock(macroBlock);
-        if (parent instanceof SectionBlock && parent.getChildren().size() == 1
-            && parent.getChildren().get(0) instanceof HeaderBlock)
-        {
-            parent.getParent().removeBlock(parent);
+        Block removed = macroBlock;
+        Block parent = removed.getParent();
+        while (parent != null) {
+            parent.removeBlock(removed);
+            if (parent instanceof SectionBlock) {
+                if (parent.getChildren().size() == 1 && parent.getChildren().get(0) instanceof HeaderBlock) {
+                    parent.getParent().removeBlock(parent);
+                }
+                break;
+            } else if (!isLayout(parent) || !parent.getChildren().isEmpty()) {
+                break;
+            }
+            removed = parent;
+            parent = removed.getParent();
         }
+    }
+
+    private boolean isLayout(Block block)
+    {
+        if (block instanceof XDOM) {
+            // The content of a macro, not the content of the page, which has no parent.
+            return block.getParent() != null;
+        } else if (block instanceof MacroBlock) {
+            return CONTAINER_MACRO.equals(((MacroBlock) block).getId());
+        }
+        // The columns of a container, or the content of a macro.
+        return block instanceof GroupBlock || block instanceof MetaDataBlock;
     }
 }

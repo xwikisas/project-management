@@ -17,7 +17,7 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement.openproject.macro;
+package com.xwiki.projectmanagement.openproject.chart.macro;
 
 import org.xwiki.properties.annotation.PropertyDisplayType;
 import org.xwiki.properties.annotation.PropertyHidden;
@@ -25,8 +25,8 @@ import org.xwiki.properties.annotation.PropertyOrder;
 
 import com.xwiki.projectmanagement.internal.chart.displayer.LineChartDisplayer;
 import com.xwiki.projectmanagement.model.WorkItem;
-import com.xwiki.projectmanagement.openproject.OpenProjectChartTypeParams;
 import com.xwiki.projectmanagement.openproject.OpenProjectInstance;
+import com.xwiki.projectmanagement.openproject.chart.OpenProjectChartTypeParams;
 
 /**
  * The parameters for the Open v Closed macro.

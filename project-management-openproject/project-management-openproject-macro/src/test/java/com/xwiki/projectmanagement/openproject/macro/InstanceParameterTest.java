@@ -79,7 +79,6 @@ class InstanceParameterTest
     static Stream<Class<? extends OpenProjectInstanceHolder>> parameters()
     {
         return Stream.of(OpenProjectMacroParameters.class, OpenProjectAssignedToMeMacroParameters.class,
-            OpenProjectChartMacroParameters.class, OpenProjectOpenClosedMacroParameters.class,
             OpenProjectNewsMacroParameters.class,
             OpenProjectProjectsMacroParameters.class, OpenProjectSubprojectsMacroParameters.class,
             OpenProjectProjectDetailsMacroParameters.class, OpenProjectProjectMembersMacroParameters.class,

@@ -1,4 +1,4 @@
-package com.xwiki.projectmanagement.openproject.macro;
+package com.xwiki.projectmanagement.openproject.chart.macro;
 
 /*
  * See the NOTICE file distributed with this work for additional
@@ -28,16 +28,16 @@ import org.xwiki.properties.annotation.PropertyOrder;
 import com.xwiki.projectmanagement.chart.macro.ProjectManagementChartMacroParameters;
 import com.xwiki.projectmanagement.internal.chart.displayer.BarChartDisplayer;
 import com.xwiki.projectmanagement.model.WorkItem;
-import com.xwiki.projectmanagement.openproject.OpenProjectChartPreset;
-import com.xwiki.projectmanagement.openproject.OpenProjectChartTypeParams;
-import com.xwiki.projectmanagement.openproject.OpenProjectFilters;
 import com.xwiki.projectmanagement.openproject.OpenProjectInstance;
 import com.xwiki.projectmanagement.openproject.OpenProjectInstanceHolder;
 import com.xwiki.projectmanagement.openproject.OpenProjectProperty;
 import com.xwiki.projectmanagement.openproject.OpenProjectWorkItemSource;
+import com.xwiki.projectmanagement.openproject.chart.OpenProjectChartPreset;
+import com.xwiki.projectmanagement.openproject.chart.OpenProjectChartTypeParams;
+import com.xwiki.projectmanagement.openproject.chart.OpenProjectFilters;
 
 /**
- * The parameters for the {@link com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectChartMacro}.
+ * The parameters for the {@link com.xwiki.projectmanagement.openproject.internal.chart.OpenProjectChartMacro}.
  *
  * @version $Id$
  * @since 1.2.0-rc-1
