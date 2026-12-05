@@ -1,4 +1,4 @@
-package com.xwiki.projectmanagement.macro;
+package com.xwiki.projectmanagement.chart.macro;
 
 /*
  * See the NOTICE file distributed with this work for additional
@@ -26,17 +26,18 @@ import org.xwiki.properties.annotation.PropertyGroup;
 import org.xwiki.properties.annotation.PropertyOrder;
 import org.xwiki.stability.Unstable;
 
-import com.xwiki.projectmanagement.ProjectManagementChartType;
-import com.xwiki.projectmanagement.ProjectManagementChartTypeParams;
 import com.xwiki.projectmanagement.ProjectManagementFilters;
 import com.xwiki.projectmanagement.ProjectManagementLabels;
 import com.xwiki.projectmanagement.ProjectManagementProperty;
+import com.xwiki.projectmanagement.chart.ProjectManagementChartType;
+import com.xwiki.projectmanagement.chart.ProjectManagementChartTypeParams;
 import com.xwiki.projectmanagement.chart.displayer.ChartTypeDisplayer;
 import com.xwiki.projectmanagement.internal.chart.displayer.PieChartDisplayer;
+import com.xwiki.projectmanagement.macro.ProjectManagementAsyncMacroParams;
 
 /**
  * Bean that represents the parameters used by the
- * {@link com.xwiki.projectmanagement.internal.macro.AbstractProjectManagementChartMacro} implementers.
+ * {@link com.xwiki.projectmanagement.internal.chart.macro.AbstractProjectManagementChartMacro} implementers.
  *
  * @version $Id$
  * @since 1.2.0-rc-1
