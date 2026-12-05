@@ -1,4 +1,4 @@
-package com.xwiki.projectmanagement.openproject.macro;
+package com.xwiki.projectmanagement.openproject.calendar.macro;
 
 /*
  * See the NOTICE file distributed with this work for additional
@@ -30,7 +30,7 @@ import org.xwiki.properties.annotation.PropertyHidden;
 import org.xwiki.properties.annotation.PropertyOrder;
 
 import com.xwiki.projectmanagement.calendar.macro.CalendarMacroParameters;
-import com.xwiki.projectmanagement.openproject.OpenProjectEventType;
+import com.xwiki.projectmanagement.openproject.calendar.OpenProjectEventType;
 import com.xwiki.projectmanagement.openproject.OpenProjectFilter;
 import com.xwiki.projectmanagement.openproject.OpenProjectInstance;
 import com.xwiki.projectmanagement.openproject.OpenProjectInstanceHolder;
@@ -38,7 +38,7 @@ import com.xwiki.projectmanagement.openproject.OpenProjectPreset;
 import com.xwiki.projectmanagement.openproject.OpenProjectWorkItemSource;
 
 /**
- * The parameters for the {@link com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectCalendarMacro}.
+ * The parameters for the {@link com.xwiki.projectmanagement.openproject.internal.calendar.OpenProjectCalendarMacro}.
  *
  * @version $Id$
  * @since 1.2.0
