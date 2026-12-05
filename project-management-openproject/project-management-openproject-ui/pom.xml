@@ -47,15 +47,22 @@
       <artifactId>project-management-openproject-macro</artifactId>
       <version>${project.version}</version>
     </dependency>
+    <!-- The optional features: installed with the integration (and reinstalled when it's upgraded), they can be
+         uninstalled without it. They aren't licensed, and the licensing ignores the optional dependencies: the
+         licensed dependencies (the macros, the URL Shortener) must stay mandatory, otherwise the licenses change.
+         Maven doesn't resolve the optional dependencies transitively: the XIP and the functional tests depend on them
+         directly. -->
     <dependency>
       <groupId>com.xwiki.projectmanagement</groupId>
       <artifactId>project-management-openproject-calendar</artifactId>
       <version>${project.version}</version>
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>com.xwiki.projectmanagement</groupId>
       <artifactId>project-management-openproject-chart</artifactId>
       <version>${project.version}</version>
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>com.xwiki.projectmanagement</groupId>
@@ -63,6 +70,7 @@
       <version>${project.version}</version>
       <type>xar</type>
       <scope>runtime</scope>
+      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>com.xwiki.projectmanagement</groupId>
@@ -183,7 +191,8 @@
       <scope>runtime</scope>
     </dependency>
     <!-- We only need the UI of the urlshortener so the xwiki class definition will be brought with it. We normally
-          need it in the api module, but api modules can't depend on ui modules. -->
+          need it in the api module, but api modules can't depend on ui modules. It's a licensed extension, covered by
+          the license of the integration: it must stay a mandatory dependency, otherwise the licenses change. -->
     <dependency>
       <groupId>com.xwiki.urlshortener</groupId>
       <artifactId>application-urlshortener-ui</artifactId>
