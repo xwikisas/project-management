@@ -8,11 +8,9 @@ com.xwiki.projectmanagement.openproject.internal.OpenProjectSavedQueryResolver
 com.xwiki.projectmanagement.openproject.internal.SystemClockProvider
 com.xwiki.projectmanagement.openproject.internal.listener.OpenProjectMacroDisplayListeners
 com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectAssignedToMeMacro
-com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectChartMacro
 com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectCreateWorkPackageMacro
 com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectMacro
 com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectNewsMacro
-com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectOpenClosedMacro
 com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectProjectDetailsMacro
 com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectProjectMembersMacro
 com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectProjectsMacro

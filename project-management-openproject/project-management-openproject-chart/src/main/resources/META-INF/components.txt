@@ -1,0 +1,2 @@
+com.xwiki.projectmanagement.openproject.internal.chart.OpenProjectChartMacro
+com.xwiki.projectmanagement.openproject.internal.chart.OpenProjectOpenClosedMacro

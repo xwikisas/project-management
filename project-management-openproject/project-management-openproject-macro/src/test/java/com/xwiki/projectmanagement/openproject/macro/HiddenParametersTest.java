@@ -38,7 +38,6 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.mockito.MockitoComponentManager;
 
-import com.xwiki.projectmanagement.model.WorkItem;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -59,21 +58,11 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 })
 class HiddenParametersTest
 {
-    private static final String CLIENT = "client";
-
     private static final String FILTERS = "filters";
 
     private static final String SOURCE = "source";
 
     private static final String DESCRIPTION = "description";
-
-    private static final String TYPE = "type";
-
-    private static final String PROPERTY = "property";
-
-    private static final String PRESET_ID = "presetId";
-
-    private static final String OFFSET = "offset";
 
     @InjectComponentManager
     private MockitoComponentManager componentManager;
@@ -91,19 +80,11 @@ class HiddenParametersTest
     static Stream<Arguments> hiddenParameters()
     {
         return Stream.of(
-            arguments(OpenProjectChartMacroParameters.class, CLIENT),
             arguments(OpenProjectAssignedToMeMacroParameters.class, FILTERS),
             arguments(OpenProjectAssignedToMeMacroParameters.class, "identifier"),
             arguments(OpenProjectAssignedToMeMacroParameters.class, SOURCE),
             arguments(OpenProjectMacroParameters.class, DESCRIPTION),
-            arguments(OpenProjectAssignedToMeMacroParameters.class, DESCRIPTION),
-            arguments(OpenProjectOpenClosedMacroParameters.class, FILTERS),
-            arguments(OpenProjectOpenClosedMacroParameters.class, SOURCE),
-            arguments(OpenProjectOpenClosedMacroParameters.class, TYPE),
-            arguments(OpenProjectOpenClosedMacroParameters.class, PROPERTY),
-            arguments(OpenProjectOpenClosedMacroParameters.class, PRESET_ID),
-            arguments(OpenProjectOpenClosedMacroParameters.class, OFFSET),
-            arguments(OpenProjectOpenClosedMacroParameters.class, "datasetsLabels"));
+            arguments(OpenProjectAssignedToMeMacroParameters.class, DESCRIPTION));
     }
 
     @ParameterizedTest
@@ -111,22 +92,6 @@ class HiddenParametersTest
     void parameterIsHidden(Class<?> parametersClass, String parameter)
     {
         assertNull(this.beanManager.getBeanDescriptor(parametersClass).getProperty(parameter));
-    }
-
-    @Test
-    void openClosedMacroKeepsItsChartWhateverTheCallSays() throws Exception
-    {
-        OpenProjectOpenClosedMacroParameters parameters = new OpenProjectOpenClosedMacroParameters();
-        String filters = parameters.getFilters();
-
-        this.beanManager.populate(parameters,
-            Map.of(FILTERS, "[]", TYPE, "pie", PROPERTY, "status", PRESET_ID, "1", OFFSET, "5"));
-
-        assertEquals(filters, parameters.getFilters());
-        assertEquals("line", parameters.getType());
-        assertEquals(WorkItem.KEY_CREATION_DATE, parameters.getProperty());
-        assertNull(parameters.getPresetId());
-        assertEquals(0L, parameters.getOffset());
     }
 
     @Test
@@ -144,13 +109,10 @@ class HiddenParametersTest
     void sourceCanBeSet() throws Exception
     {
         OpenProjectMacroParameters parameters = new OpenProjectMacroParameters();
-        OpenProjectChartMacroParameters chartParameters = new OpenProjectChartMacroParameters();
 
         this.beanManager.populate(parameters, Map.of(SOURCE, "list"));
-        this.beanManager.populate(chartParameters, Map.of(SOURCE, "url"));
 
         assertEquals("list", parameters.getWorkItemSource());
-        assertEquals("url", chartParameters.getSource());
         // The source of the Live Data displaying the work packages is set by the macro.
         parameters.setLiveDataSource("projectmanagement");
         assertEquals("projectmanagement", parameters.getSource());

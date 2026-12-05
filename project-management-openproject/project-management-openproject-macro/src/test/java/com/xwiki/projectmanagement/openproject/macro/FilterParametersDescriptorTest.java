@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -42,8 +41,6 @@ import org.xwiki.test.junit5.mockito.ComponentTest;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
 import org.xwiki.test.mockito.MockitoComponentManager;
 
-import com.xwiki.projectmanagement.openproject.OpenProjectChartTypeParams;
-import com.xwiki.projectmanagement.openproject.OpenProjectFilters;
 import com.xwiki.projectmanagement.openproject.OpenProjectWorkItemSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -78,8 +75,7 @@ class FilterParametersDescriptorTest
     static Stream<Arguments> filterParameters()
     {
         return Stream.of(
-            Arguments.of(OpenProjectMacroParameters.class, List.of("source", "identifier", "filters", "presetId")),
-            Arguments.of(OpenProjectChartMacroParameters.class, List.of("source", "filters", "presetId")));
+            Arguments.of(OpenProjectMacroParameters.class, List.of("source", "identifier", "filters", "presetId")));
     }
 
     @ParameterizedTest
@@ -124,8 +120,7 @@ class FilterParametersDescriptorTest
 
     @ParameterizedTest
     @ValueSource(classes = {
-        OpenProjectMacroParameters.class,
-        OpenProjectChartMacroParameters.class
+        OpenProjectMacroParameters.class
     })
     void connectionGroupHoldsTheInstance(Class<?> parametersClass) throws Exception
     {
@@ -138,8 +133,7 @@ class FilterParametersDescriptorTest
 
     @ParameterizedTest
     @ValueSource(classes = {
-        OpenProjectMacroParameters.class,
-        OpenProjectChartMacroParameters.class
+        OpenProjectMacroParameters.class
     })
     void sourceIsTheWorkPackageSelectionWidget(Class<?> parametersClass) throws Exception
     {
@@ -168,46 +162,6 @@ class FilterParametersDescriptorTest
         // The widget edits the filters, written as a query in the content: the macro editor only holds the value of
         // the deprecated filters parameter.
         assertTrue(filters.isDisplayHidden());
-    }
-
-    @Test
-    void chartSeriesAreDisplayedAfterTheWorkPackageSelectionWidget() throws Exception
-    {
-        PropertyDescriptor series = this.componentManager.<BeanManager>getInstance(BeanManager.class)
-            .getBeanDescriptor(OpenProjectChartMacroParameters.class).getProperty("filters");
-
-        // The filters of a chart are its series, displayed for every way of selecting the charted work packages.
-        assertEquals(OpenProjectFilters.class, series.getDisplayType());
-        assertFalse(series.isDisplayHidden());
-        assertEquals(16, getOrder(series));
-    }
-
-    static Stream<Arguments> chartOptions()
-    {
-        return Stream.of(
-            Arguments.of(OpenProjectChartMacroParameters.class, List.of("display"), 50),
-            Arguments.of(OpenProjectOpenClosedMacroParameters.class, List.of(), 20));
-    }
-
-    @ParameterizedTest
-    @MethodSource("chartOptions")
-    void chartOptionsAreWordedForOpenProject(Class<?> parametersClass, List<String> group, int order) throws Exception
-    {
-        PropertyDescriptor chartOptions = this.componentManager.<BeanManager>getInstance(BeanManager.class)
-            .getBeanDescriptor(parametersClass).getProperty("typeParams");
-
-        // The widget of the options of the chart type displays the OpenProject texts, e.g. "work packages", at the
-        // same place as the generic one.
-        assertEquals(OpenProjectChartTypeParams.class, chartOptions.getDisplayType());
-        assertFalse(chartOptions.isDisplayHidden());
-        assertEquals(order, getOrder(chartOptions));
-        assertEquals(group, getGroup(chartOptions));
-    }
-
-    private static List<String> getGroup(PropertyDescriptor property)
-    {
-        return property.getGroupDescriptor() != null && property.getGroupDescriptor().getGroup() != null
-            ? property.getGroupDescriptor().getGroup() : List.of();
     }
 
     private static int getOrder(PropertyDescriptor property)

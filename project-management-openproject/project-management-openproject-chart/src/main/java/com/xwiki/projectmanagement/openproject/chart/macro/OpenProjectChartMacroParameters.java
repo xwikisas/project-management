@@ -1,4 +1,4 @@
-package com.xwiki.projectmanagement.openproject.macro;
+package com.xwiki.projectmanagement.openproject.chart.macro;
 
 /*
  * See the NOTICE file distributed with this work for additional
@@ -37,7 +37,7 @@ import com.xwiki.projectmanagement.openproject.OpenProjectProperty;
 import com.xwiki.projectmanagement.openproject.OpenProjectWorkItemSource;
 
 /**
- * The parameters for the {@link com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectChartMacro}.
+ * The parameters for the {@link com.xwiki.projectmanagement.openproject.internal.chart.OpenProjectChartMacro}.
  *
  * @version $Id$
  * @since 1.2.0-rc-1
