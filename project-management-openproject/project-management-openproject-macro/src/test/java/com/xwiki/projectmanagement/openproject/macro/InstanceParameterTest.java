@@ -80,7 +80,7 @@ class InstanceParameterTest
     {
         return Stream.of(OpenProjectMacroParameters.class, OpenProjectAssignedToMeMacroParameters.class,
             OpenProjectChartMacroParameters.class, OpenProjectOpenClosedMacroParameters.class,
-            OpenProjectCalendarMacroParameters.class, OpenProjectNewsMacroParameters.class,
+            OpenProjectNewsMacroParameters.class,
             OpenProjectProjectsMacroParameters.class, OpenProjectSubprojectsMacroParameters.class,
             OpenProjectProjectDetailsMacroParameters.class, OpenProjectProjectMembersMacroParameters.class,
             OpenProjectSpentTimeMacroParameters.class);

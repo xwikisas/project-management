@@ -48,13 +48,13 @@ import com.xpn.xwiki.objects.BaseObject;
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
+import com.xwiki.projectmanagement.openproject.OpenProjectInstanceHolder;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConfiguration;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 import com.xwiki.projectmanagement.openproject.event.BeforeOpenProjectMacroExecutionEvent;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccess;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessResult;
 import com.xwiki.projectmanagement.openproject.macro.BaseDirectOpenProjectMacroParameters;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectCalendarMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectMacroParameters;
 import com.xwiki.projectmanagement.openproject.model.Project;
 import com.xwiki.projectmanagement.openproject.script.OpenProjectScriptService;
@@ -368,15 +368,16 @@ class OpenProjectMacroDisplayListenersTest
     }
 
     @Test
-    void resolvesTheInstanceOfTheCalendarMacro()
+    void resolvesTheInstanceOfAnyInstanceHolder()
     {
-        OpenProjectCalendarMacroParameters calendarParameters = new OpenProjectCalendarMacroParameters();
-        calendarParameters.setInstance(OpenProjectScriptService.USE_SELECTED_DASHBOARD_CONNECTION_VALUE);
+        // E.g. the parameters of the calendar macro, which extend the generic calendar parameters.
+        InstanceHolder parameters = new InstanceHolder();
+        parameters.setInstance(OpenProjectScriptService.USE_SELECTED_DASHBOARD_CONNECTION_VALUE);
         selectedConnection("dashboard");
 
-        fireEvent(calendarParameters);
+        fireEvent(parameters);
 
-        assertEquals("dashboard", calendarParameters.getInstance());
+        assertEquals("dashboard", parameters.getInstance());
     }
 
     @Test
@@ -463,5 +464,25 @@ class OpenProjectMacroDisplayListenersTest
 
         assertEquals("dashboard", this.parameters.getInstance());
         assertNull(this.parameters.getProject());
+    }
+
+    /**
+     * Parameters of a macro that only hold the instance.
+     */
+    private static final class InstanceHolder implements OpenProjectInstanceHolder
+    {
+        private String instance;
+
+        @Override
+        public String getInstance()
+        {
+            return this.instance;
+        }
+
+        @Override
+        public void setInstance(String instance)
+        {
+            this.instance = instance;
+        }
     }
 }

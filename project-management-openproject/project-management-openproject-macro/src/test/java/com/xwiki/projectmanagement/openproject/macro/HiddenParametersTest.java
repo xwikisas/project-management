@@ -92,7 +92,6 @@ class HiddenParametersTest
     {
         return Stream.of(
             arguments(OpenProjectChartMacroParameters.class, CLIENT),
-            arguments(OpenProjectCalendarMacroParameters.class, CLIENT),
             arguments(OpenProjectAssignedToMeMacroParameters.class, FILTERS),
             arguments(OpenProjectAssignedToMeMacroParameters.class, "identifier"),
             arguments(OpenProjectAssignedToMeMacroParameters.class, SOURCE),
@@ -146,15 +145,12 @@ class HiddenParametersTest
     {
         OpenProjectMacroParameters parameters = new OpenProjectMacroParameters();
         OpenProjectChartMacroParameters chartParameters = new OpenProjectChartMacroParameters();
-        OpenProjectCalendarMacroParameters calendarParameters = new OpenProjectCalendarMacroParameters();
 
         this.beanManager.populate(parameters, Map.of(SOURCE, "list"));
         this.beanManager.populate(chartParameters, Map.of(SOURCE, "url"));
-        this.beanManager.populate(calendarParameters, Map.of(SOURCE, "filters"));
 
         assertEquals("list", parameters.getWorkItemSource());
         assertEquals("url", chartParameters.getSource());
-        assertEquals("filters", calendarParameters.getSource());
         // The source of the Live Data displaying the work packages is set by the macro.
         parameters.setLiveDataSource("projectmanagement");
         assertEquals("projectmanagement", parameters.getSource());
