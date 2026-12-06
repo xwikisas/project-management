@@ -61,6 +61,10 @@ import static com.xwiki.projectmanagement.openproject.script.OpenProjectScriptSe
  * value from the OpenProject.Code.DashboardConnectionConfigClass object on {@code OpenProject.DashboardSelection} (or,
  * for a selection made before 1.4.0, on the dashboard page itself), allowing the dashboard connection picker to drive
  * all macros on the page.
+ * <p>
+ * It belongs to the API module, which is installed once for all the wikis: the observation manager keeps only one
+ * listener per name, so a listener of the macros, which are installed per wiki, would only work for one of the wikis
+ * and would be removed for all of them when the macros are uninstalled from that wiki.
  *
  * @version $Id$
  */

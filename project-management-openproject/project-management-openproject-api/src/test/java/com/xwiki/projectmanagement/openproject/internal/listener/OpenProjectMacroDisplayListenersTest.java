@@ -48,14 +48,13 @@ import com.xpn.xwiki.objects.BaseObject;
 import com.xwiki.projectmanagement.exception.ProjectManagementException;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
+import com.xwiki.projectmanagement.openproject.OpenProjectInstanceHolder;
+import com.xwiki.projectmanagement.openproject.OpenProjectProjectHolder;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConfiguration;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
 import com.xwiki.projectmanagement.openproject.event.BeforeOpenProjectMacroExecutionEvent;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccess;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessResult;
-import com.xwiki.projectmanagement.openproject.macro.BaseDirectOpenProjectMacroParameters;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectCalendarMacroParameters;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectMacroParameters;
 import com.xwiki.projectmanagement.openproject.model.Project;
 import com.xwiki.projectmanagement.openproject.script.OpenProjectScriptService;
 
@@ -73,6 +72,46 @@ import static org.mockito.Mockito.when;
 @ComponentTest
 class OpenProjectMacroDisplayListenersTest
 {
+    /**
+     * The parameters of a macro that targets a connection, like the work packages macro.
+     */
+    private static class InstanceParameters implements OpenProjectInstanceHolder
+    {
+        private String instance;
+
+        @Override
+        public String getInstance()
+        {
+            return this.instance;
+        }
+
+        @Override
+        public void setInstance(String instance)
+        {
+            this.instance = instance;
+        }
+    }
+
+    /**
+     * The parameters of a macro that targets a project of a connection, like the project details macro.
+     */
+    private static class InstanceAndProjectParameters extends InstanceParameters implements OpenProjectProjectHolder
+    {
+        private String project;
+
+        @Override
+        public String getProject()
+        {
+            return this.project;
+        }
+
+        @Override
+        public void setProject(String project)
+        {
+            this.project = project;
+        }
+    }
+
     private static final LocalDocumentReference DASHBOARD_CLASS =
         new LocalDocumentReference(List.of("OpenProject", "Code"), "DashboardConnectionConfigClass");
 
@@ -114,7 +153,7 @@ class OpenProjectMacroDisplayListenersTest
     @Mock
     private OpenProjectApiClient apiClient;
 
-    private final BaseDirectOpenProjectMacroParameters parameters = new BaseDirectOpenProjectMacroParameters();
+    private final InstanceAndProjectParameters parameters = new InstanceAndProjectParameters();
 
     @BeforeEach
     void setUp() throws Exception
@@ -269,7 +308,7 @@ class OpenProjectMacroDisplayListenersTest
         fireEvent(this.parameters);
         assertEquals("default", this.parameters.getInstance());
 
-        OpenProjectMacroParameters blankInstance = new OpenProjectMacroParameters();
+        InstanceParameters blankInstance = new InstanceParameters();
         blankInstance.setInstance(" ");
         fireEvent(blankInstance);
         assertEquals("default", blankInstance.getInstance());
@@ -293,7 +332,7 @@ class OpenProjectMacroDisplayListenersTest
         configuredConnections("default", "dashboard");
         selectedConnection("dashboard");
         when(this.openProjectConfiguration.getDefaultConnection()).thenReturn(connection("default"));
-        OpenProjectMacroParameters macroParameters = new OpenProjectMacroParameters();
+        InstanceParameters macroParameters = new InstanceParameters();
 
         fireEvent(macroParameters);
 
@@ -359,24 +398,12 @@ class OpenProjectMacroDisplayListenersTest
     @Test
     void resolvesOnlyTheInstanceOfParametersWithoutProject()
     {
-        OpenProjectMacroParameters macroParameters = new OpenProjectMacroParameters();
+        InstanceParameters macroParameters = new InstanceParameters();
         selectedConnection("dashboard");
 
         fireEvent(macroParameters);
 
         assertEquals("dashboard", macroParameters.getInstance());
-    }
-
-    @Test
-    void resolvesTheInstanceOfTheCalendarMacro()
-    {
-        OpenProjectCalendarMacroParameters calendarParameters = new OpenProjectCalendarMacroParameters();
-        calendarParameters.setInstance(OpenProjectScriptService.USE_SELECTED_DASHBOARD_CONNECTION_VALUE);
-        selectedConnection("dashboard");
-
-        fireEvent(calendarParameters);
-
-        assertEquals("dashboard", calendarParameters.getInstance());
     }
 
     @Test

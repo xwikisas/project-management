@@ -23,7 +23,11 @@ package com.xwiki.projectmanagement.openproject;
 import com.xwiki.projectmanagement.macro.ProjectManagementAsyncMacroParams;
 
 /**
- * Class that define access to the OpenProject instance.
+ * Implemented by macro parameters that target an OpenProject connection (instance).
+ * <p>
+ * It belongs to the API module, which is installed once for all the wikis, like the listener that sets the connection
+ * of the macros (OpenProjectMacroDisplayListeners): the macros are installed per wiki, and the listener recognizes the
+ * parameters of the macros of all the wikis through it.
  *
  * @version $Id$
  */
