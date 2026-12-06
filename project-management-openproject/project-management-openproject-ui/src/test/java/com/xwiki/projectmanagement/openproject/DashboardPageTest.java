@@ -33,6 +33,7 @@ import org.xwiki.csrf.script.CSRFTokenScriptService;
 import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.model.script.ModelScriptService;
+import org.xwiki.rendering.internal.macro.include.IncludeMacro;
 import org.xwiki.script.service.ScriptService;
 import org.xwiki.security.authorization.Right;
 import org.xwiki.test.annotation.ComponentList;
@@ -67,13 +68,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Page test for {@code OpenProject.WebHome}, the OpenProject dashboard.
+ * Page test for {@code OpenProject.WebHome}, the OpenProject dashboard, displayed by
+ * {@code OpenProject.Code.DashboardSheet}.
  *
  * @version $Id$
  */
 @HTML50ComponentList
 @XWikiSyntax21ComponentList
-@ComponentList(ModelScriptService.class)
+@ComponentList({ ModelScriptService.class, IncludeMacro.class })
 class DashboardPageTest extends PageTest
 {
     private static final DocumentReference DASHBOARD = new DocumentReference("xwiki", "OpenProject", "WebHome");
@@ -129,6 +131,7 @@ class DashboardPageTest extends PageTest
             .thenReturn(mock(UserReference.class));
         registerVelocityTool("hasEdit", true);
         loadPage(new DocumentReference("xwiki", List.of("OpenProject", "Code"), "DashboardConnectionConfigClass"));
+        loadPage(new DocumentReference("xwiki", List.of("OpenProject", "Code"), "DashboardSheet"));
     }
 
     @Test
@@ -221,6 +224,25 @@ class DashboardPageTest extends PageTest
             assertTrue(chart.startsWith("{{openprojectchart datasetsLabels=\"[~\"openproject.dashboard.chart.open~\","
                 + "~\"openproject.dashboard.chart.closed~\"]\" "), chart);
         }
+    }
+
+    @Test
+    void onlyTheAdministratorsCanCustomizeTheDashboard() throws Exception
+    {
+        XWikiDocument dashboard = loadPage(DASHBOARD);
+
+        // The dashboard is excluded from the license: without its own rights, all the users who can edit the wiki
+        // could edit or delete it.
+        BaseObject rights = dashboard.getXObject(new LocalDocumentReference("XWiki", "XWikiRights"));
+        assertEquals(1, rights.getIntValue("allow"));
+        assertEquals("XWiki.XWikiAdminGroup", rights.getLargeStringValue("groups"));
+        assertEquals("edit,delete", rights.getLargeStringValue("levels"));
+        // Its code lives in the sheet, so that the upgrades keep updating it when the dashboard is customized.
+        assertEquals("{{include reference=\"OpenProject.Code.DashboardSheet\" author=\"target\"/}}",
+            dashboard.getContent());
+        assertTrue(dashboard.getXObjects(new LocalDocumentReference("XWiki", "JavaScriptExtension")).isEmpty());
+        // The sheet makes the dashboard open in the inline editor, where the gadgets are laid out.
+        assertEquals("inline", dashboard.getDefaultEditMode(this.context));
     }
 
     @Test

@@ -37,8 +37,15 @@
   </description>
   <properties>
     <xwiki.extension.name>OpenProject Integration (Pro)</xwiki.extension.name>
+    <!-- The pages not covered by the license, so that the administrators can edit them (the licensing denies editing
+         the other pages): the configuration, and the home page and the space templates, which they can customize. The
+         macros these pages use stay covered by the license. -->
     <xwiki.extension.licensing.excludedDocuments>
-      OpenProject.Code.OpenProjectConfiguration
+      OpenProject.Code.OpenProjectConfiguration,
+      OpenProject.WebHome,
+      OpenProject.Code.Template.WebHome,
+      OpenProject.Code.Template.Project Specifications.WebHome,
+      OpenProject.Code.Template.Project Meeting Notes yyyy MM dd.WebHome
     </xwiki.extension.licensing.excludedDocuments>
   </properties>
   <dependencies>
@@ -204,4 +211,32 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.xwiki.commons</groupId>
+        <artifactId>xwiki-commons-tool-xar-plugin</artifactId>
+        <configuration>
+          <!-- Pages the administrators can customize: the upgrades don't overwrite them once customized. The home page
+               isn't one of them yet: the dashboards of versions before 1.6.0 hold their own code, and an upgrade skips
+               a customizable page that differs from the installed version, while the usual merge replaces that code
+               with the include of OpenProject.Code.DashboardSheet. -->
+          <entries>
+            <entry>
+              <document>OpenProject.Code.Template.WebHome</document>
+              <type>customizable</type>
+            </entry>
+            <entry>
+              <document>OpenProject.Code.Template.Project Specifications.WebHome</document>
+              <type>customizable</type>
+            </entry>
+            <entry>
+              <document>OpenProject.Code.Template.Project Meeting Notes yyyy MM dd.WebHome</document>
+              <type>customizable</type>
+            </entry>
+          </entries>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>
