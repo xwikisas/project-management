@@ -36,135 +36,7 @@
   <minorEdit>false</minorEdit>
   <syntaxId>xwiki/2.1</syntaxId>
   <hidden>true</hidden>
-  <content>{{velocity}}
-#set ($isGuest = $xcontext.user == 'XWiki.XWikiGuest')
-#set ($configClass = 'OpenProject.Code.DashboardConnectionConfigClass')
-## The selection is stored on a separate, data-only page, so that selecting a connection or a project never saves
-## this page: a user without script right saving it would disable its scripts and extensions for everyone.
-#set ($selectionReference = $services.model.resolveDocument('DashboardSelection', 'explicit', $doc.documentReference))
-#set ($selectionDoc = $xwiki.getDocument($selectionReference))
-#set ($configObj = $selectionDoc.getObject($configClass))
-## Fall back on the selection that versions before 1.4.0 stored on this page.
-#if (!$configObj)
-  #set ($configObj = $doc.getObject($configClass))
-#end
-## Only the logged-in users who can edit the dashboard can change its selection, which is shared by all users.
-#set ($canSelect = "$!xcontext.userReference" != '' &amp;&amp; $hasEdit &amp;&amp; $xwiki.hasAccessLevel('edit', $xcontext.user, $services.model.serialize($selectionReference, 'default')))
-#if ($canSelect &amp;&amp; $request.method == 'POST' &amp;&amp; $request.action == 'saveProject' &amp;&amp; $services.csrf.isTokenValid($request.csrf_token))
-  #if ($selectionDoc.isNew())
-    #set ($discard = $selectionDoc.setHidden(true))
-  #end
-  #set ($selectionObj = $selectionDoc.getObject($configClass, true))
-  #set ($discard = $selectionObj.set('selectedConnection', $request.connection))
-  #set ($discard = $selectionObj.set('selectedProject', "$!request.project"))
-  #set ($discard = $selectionObj.set('selectedProjectLabel', "$!request.projectLabel"))
-  #set ($discard = $selectionDoc.save('Updated the dashboard selection', true))
-  $response.sendRedirect($doc.getURL())
-  #stop
-#end
-#set ($connectionOptions = $services.openproject.getConnectionOptions())
-#set ($discard = $connectionOptions.remove(0))
-#set ($selectedConnection = '')
-#set ($selectedProject = '')
-#set ($selectedProjectLabel = '')
-#if ($configObj)
-  #set ($selectedConnection = $configObj.getValue('selectedConnection'))
-  #set ($selectedProject = $configObj.getValue('selectedProject'))
-  #set ($selectedProjectLabel = $configObj.getValue('selectedProjectLabel'))
-#end
-## Fall back to the first connection when none is selected or when the selected one no longer exists, so that
-## the authorization warning matches the connection displayed in the picker.
-#set ($effectiveConnection = '')
-#foreach ($option in $connectionOptions)
-  #if ("$!selectedConnection" != '' &amp;&amp; $option.value == $selectedConnection)
-    #set ($effectiveConnection = $selectedConnection)
-  #end
-#end
-#if ("$!effectiveConnection" == '' &amp;&amp; $connectionOptions.size() &gt; 0)
-  #set ($effectiveConnection = $connectionOptions.get(0).value)
-#end
-## The selected project belongs to the selected connection.
-#if ("$!effectiveConnection" != "$!selectedConnection")
-  #set ($selectedProject = '')
-  #set ($selectedProjectLabel = '')
-#end
-## The current user can read the data of the connection, with their own OpenProject account or anonymously when
-## the connection shows its public data.
-#set ($tokenValid = false)
-#if ("$!effectiveConnection" != '' &amp;&amp; $services.openproject.canReadData($effectiveConnection))
-  #set ($tokenValid = true)
-#end
-{{html clean="false"}}
-#if ($connectionOptions.size() == 0)
-  &lt;div class="box warningmessage"&gt;
-    &lt;p&gt;$escapetool.xml($services.localization.render('openproject.dashboard.selectConnection.noConnections'))&lt;/p&gt;
-  &lt;/div&gt;
-#else
-  #if ($canSelect)
-    &lt;form id="openproject-dashboard-project-form" method="post" class="withLock xform" action=""&gt;
-      &lt;div class="form-group"&gt;
-        &lt;label for="openproject-dashboard-connection-select"&gt;$escapetool.xml($services.localization.render('openproject.dashboard.selectConnection.label'))&lt;/label&gt;
-        &lt;select id="openproject-dashboard-connection-select" name="connection" class="form-control"
-          #if($connectionOptions.size() == 1) disabled #end&gt;
-          #foreach ($option in $connectionOptions)
-          &lt;option value="$escapetool.xml($option.value)" #if($effectiveConnection == $option.value) selected #end&gt;$escapetool.xml($option.name)&lt;/option&gt;
-          #end
-        &lt;/select&gt;
-        #if ($connectionOptions.size() == 1)
-        &lt;input type="hidden" name="connection" value="$!escapetool.xml($effectiveConnection)"/&gt;
-        #end
-      &lt;/div&gt;
-      ## The project picker is only useful once the current user can read the data of the connection.
-      #if ($tokenValid)
-      &lt;div class="form-group"&gt;
-        &lt;label for="openproject-dashboard-project-select"&gt;$escapetool.xml($services.localization.render('openproject.dashboard.selectProject.label'))&lt;/label&gt;
-        &lt;select id="openproject-dashboard-project-select" name="project" class="form-control"
-          data-connection="$!escapetool.xml($effectiveConnection)"
-          data-placeholder="$escapetool.xml($services.localization.render('openproject.dashboard.selectProject.placeholder'))"&gt;
-          #if ("$!selectedProject" != '')
-          &lt;option value="$!escapetool.xml($selectedProject)" selected="selected"&gt;$!escapetool.xml($selectedProjectLabel)&lt;/option&gt;
-          #end
-        &lt;/select&gt;
-        &lt;input type="hidden" name="projectLabel" id="openproject-dashboard-project-label-input"/&gt;
-      &lt;/div&gt;
-      #end
-      &lt;input type="hidden" name="csrf_token" value="${escapetool.xml($services.csrf.token)}"/&gt;
-      &lt;input type="hidden" name="action" value="saveProject"/&gt;
-    &lt;/form&gt;
-  #end
-  ## Carries the effective connection to the JS for users without pickers (no connection select).
-  &lt;span id="openproject-dashboard-data" class="hidden" data-connection="$!escapetool.xml($effectiveConnection)"&gt;&lt;/span&gt;
-  ## The current user can't read the data of this connection: show the (per-user) authorize warning.
-  ## Guests can't connect an OpenProject account: ask them to log in when the connection lets users connect their
-  ## account. A connection showing only public data gets the usual warning (e.g. OpenProject refuses anonymous
-  ## requests).
-  #if (!$tokenValid &amp;&amp; $isGuest &amp;&amp; $services.openproject.getUserAccountConnections().contains($effectiveConnection))
-    &lt;div class="box warningmessage"&gt;
-      &lt;p&gt;$escapetool.xml($services.localization.render('openproject.dashboard.guest'))&lt;/p&gt;
-    &lt;/div&gt;
-  #elseif (!$tokenValid)
-    #set ($notAuthorized = $services.openproject.getNotAuthorizedMessage($effectiveConnection, 'html/5.0'))
-    #if ("$!notAuthorized" != '')
-      $notAuthorized
-    #end
-  #end
-  ## Warnings revealed by the JS (invalid/expired connection, or connection without any projects).
-  &lt;div id="openproject-dashboard-invalid-connection" class="box warningmessage hidden"&gt;
-    &lt;p&gt;$escapetool.xml($services.localization.render('openproject.dashboard.selectProject.invalidConnection', [$effectiveConnection]))&lt;/p&gt;
-  &lt;/div&gt;
-  &lt;div id="openproject-dashboard-no-project" class="box warningmessage hidden"&gt;
-    &lt;p&gt;$escapetool.xml($services.localization.render('openproject.dashboard.noProject'))&lt;/p&gt;
-  &lt;/div&gt;
-#end
-{{/html}}
-## Render the macros (hidden) only when the current user can read the data of the connection; the project
-## is defaulted transiently by the listener. The JS reveals them once it confirms the connection works.
-#if ("$!effectiveConnection" != '' &amp;&amp; $tokenValid)
-(% id="openproject-dashboard-gadgets" class="hidden" %)(((
-{{dashboard/}}
-)))
-#end
-{{/velocity}}</content>
+  <content>{{include reference="OpenProject.Code.DashboardSheet" author="target"/}}</content>
   <object>
     <name>OpenProject.WebHome</name>
     <number>0</number>
@@ -801,233 +673,11 @@
   </object>
   <object>
     <name>OpenProject.WebHome</name>
-    <number>1</number>
-    <className>XWiki.JavaScriptExtension</className>
-    <guid>2f0a4d6e-3c1b-4d8a-9e2f-7b5c1a9d0e34</guid>
-    <class>
-      <name>XWiki.JavaScriptExtension</name>
-      <customClass/>
-      <customMapping/>
-      <defaultViewSheet/>
-      <defaultEditSheet/>
-      <defaultWeb/>
-      <nameField/>
-      <validationScript/>
-      <cache>
-        <cache>0</cache>
-        <defaultValue>long</defaultValue>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>cache</name>
-        <number>5</number>
-        <prettyName>Caching policy</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>long|short|default|forbid</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </cache>
-      <code>
-        <contenttype>PureText</contenttype>
-        <disabled>0</disabled>
-        <editor>PureText</editor>
-        <name>code</name>
-        <number>2</number>
-        <prettyName>Code</prettyName>
-        <restricted>0</restricted>
-        <rows>20</rows>
-        <size>50</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
-      </code>
-      <name>
-        <disabled>0</disabled>
-        <name>name</name>
-        <number>1</number>
-        <prettyName>Name</prettyName>
-        <size>30</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
-      </name>
-      <parse>
-        <disabled>0</disabled>
-        <displayFormType>select</displayFormType>
-        <displayType>yesno</displayType>
-        <name>parse</name>
-        <number>4</number>
-        <prettyName>Parse content</prettyName>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
-      </parse>
-      <use>
-        <cache>0</cache>
-        <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>use</name>
-        <number>3</number>
-        <prettyName>Use this extension</prettyName>
-        <relationalStorage>0</relationalStorage>
-        <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
-        <unmodifiable>0</unmodifiable>
-        <values>currentPage|onDemand|always</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </use>
-    </class>
-    <property>
-      <cache>long</cache>
-    </property>
-    <property>
-      <code>require(['jquery', 'xwiki-selectize'], function($) {
-  let gadgets = $('#openproject-dashboard-gadgets');
-  let select = $('#openproject-dashboard-project-select');
-
-  function getConnection() {
-    let connSelect = $('#openproject-dashboard-connection-select');
-    if (connSelect.length) {
-      return connSelect.val();
-    }
-    return $('#openproject-dashboard-data').attr('data-connection');
-  }
-
-  function setProjectPickerVisible(visible) {
-    if (select.length) {
-      select.closest('.form-group').toggleClass('hidden', !visible);
-    }
-  }
-
-  function setMacrosVisible(visible) {
-    gadgets.toggleClass('hidden', !visible);
-  }
-
-  function initSelectize(connection) {
-    if (!select.length) {
-      return;
-    }
-    if (select[0].selectize) {
-      select[0].selectize.destroy();
-    } else if (select[0].tomselect) {
-      select[0].tomselect.destroy();
-    }
-    let projectsREST = XWiki.contextPath + '/rest/wikis/' + XWiki.currentWiki +
-        '/openproject/instance/' + encodeURIComponent(connection) + '/suggest/projects';
-    select.xwikiSelectize({
-      maxItems: 1,
-      create: false,
-      placeholder: select.attr('data-placeholder'),
-      load: function(text, callback) {
-        $.getJSON(projectsREST, { search: text, selectedItem: select.val() })
-          .done(function(results) {
-          $('#openproject-dashboard-invalid-connection').addClass('hidden');
-          callback(results);
-        })
-          .fail(function(err) {
-          if (err &amp;&amp; err.status === 404) {
-            $('#openproject-dashboard-invalid-connection').removeClass('hidden');
-          }
-          callback([]);
-        });
-      }
-    });
-  }
-
-  function refreshDashboardState(connection) {
-    let projectsREST = XWiki.contextPath + '/rest/wikis/' + XWiki.currentWiki +
-        '/openproject/instance/' + encodeURIComponent(connection) + '/suggest/projects';
-    $.getJSON(projectsREST, { search: '' })
-      .done(function(results) {
-        $('#openproject-dashboard-invalid-connection').addClass('hidden');
-        setProjectPickerVisible(true);
-        if (results &amp;&amp; results.length) {
-          setMacrosVisible(true);
-
-          let selectize = select.length ? (select[0].selectize || select[0].tomselect) : null;
-          if (selectize &amp;&amp; !select.val()) {
-            selectize.addOption(results[0]);
-            selectize.setValue(results[0].value, true);
-          }
-        } else {
-          $('#openproject-dashboard-no-project').removeClass('hidden');
-          setMacrosVisible(false);
-        }
-      })
-      .fail(function() {
-        $('#openproject-dashboard-invalid-connection').removeClass('hidden');
-        setProjectPickerVisible(false);
-        setMacrosVisible(false);
-      });
-  }
-
-  let currentConnection = getConnection();
-
-  if (currentConnection &amp;&amp; gadgets.length) {
-    initSelectize(currentConnection);
-    refreshDashboardState(currentConnection);
-  }
-
-  // The warnings and the gadgets are rendered on the server for the saved connection, so save the new connection and
-  // reload the dashboard instead of refreshing it in place, which would leave the warnings of the previous connection.
-  $('#openproject-dashboard-connection-select').on('change', function() {
-    let newConnection = $(this).val();
-    if (!newConnection || newConnection === currentConnection) {
-      return;
-    }
-    // The selected project belongs to the previous connection.
-    if (select.length) {
-      if (select[0].selectize) {
-        select[0].selectize.destroy();
-      } else if (select[0].tomselect) {
-        select[0].tomselect.destroy();
-      }
-      select.empty().append($('&lt;option&gt;', {value: '', selected: true}));
-    }
-    $('#openproject-dashboard-project-label-input').val('');
-    $('#openproject-dashboard-project-form').submit();
-  });
-
-  if (select.length) {
-    select.on('change', function() {
-      let value = select.val();
-      if (!value) {
-        return;
-      }
-      let label = value;
-      let selectize = select[0].selectize || select[0].tomselect;
-      if (selectize &amp;&amp; selectize.options[value]) {
-        label = selectize.options[value].label || selectize.options[value].text || value;
-      }
-      $('#openproject-dashboard-project-label-input').val(label);
-      $('#openproject-dashboard-project-form').submit();
-    });
-  }
-});</code>
-    </property>
-    <property>
-      <name/>
-    </property>
-    <property>
-      <parse/>
-    </property>
-    <property>
-      <use>currentPage</use>
-    </property>
-  </object>
-  <object>
-    <name>OpenProject.WebHome</name>
     <number>0</number>
-    <className>XWiki.UIExtensionClass</className>
-    <guid>e4e9f38f-d800-422b-9d2d-a49a7d595cb2</guid>
+    <className>XWiki.XWikiRights</className>
+    <guid>3c9e5f0a-8b1d-4e7a-a2c4-6f1d9b8e7a52</guid>
     <class>
-      <name>XWiki.UIExtensionClass</name>
+      <name>XWiki.XWikiRights</name>
       <customClass/>
       <customMapping/>
       <defaultViewSheet/>
@@ -1035,133 +685,73 @@
       <defaultWeb/>
       <nameField/>
       <validationScript/>
-      <async_cached>
-        <defaultValue>0</defaultValue>
+      <allow>
+        <defaultValue>1</defaultValue>
         <disabled>0</disabled>
         <displayFormType>select</displayFormType>
-        <displayType/>
-        <name>async_cached</name>
-        <number>3</number>
-        <prettyName>Cached</prettyName>
+        <displayType>allow</displayType>
+        <name>allow</name>
+        <number>4</number>
+        <prettyName>Allow/Deny</prettyName>
         <unmodifiable>0</unmodifiable>
         <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
-      </async_cached>
-      <async_context>
+      </allow>
+      <groups>
         <cache>0</cache>
         <disabled>0</disabled>
-        <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
+        <displayType>input</displayType>
         <multiSelect>1</multiSelect>
-        <name>async_context</name>
-        <number>4</number>
-        <prettyName>Context elements</prettyName>
+        <name>groups</name>
+        <number>1</number>
+        <picker>1</picker>
+        <prettyName>Groups</prettyName>
         <relationalStorage>0</relationalStorage>
-        <separator>, </separator>
-        <separators>|, </separators>
+        <separator> </separator>
         <size>5</size>
         <unmodifiable>0</unmodifiable>
-        <values>action=Action|doc.reference=Document|doc.revision|icon.theme=Icon theme|locale=Language|rendering.defaultsyntax=Default syntax|rendering.restricted=Restricted|rendering.targetsyntax=Target syntax|request.base=Request base URL|request.cookies|request.headers|request.parameters=Request parameters|request.remoteAddr|request.session|request.url=Request URL|request.wiki=Request wiki|sheet|user=User|wiki=Wiki</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </async_context>
-      <async_enabled>
-        <defaultValue>0</defaultValue>
-        <disabled>0</disabled>
-        <displayFormType>select</displayFormType>
-        <displayType/>
-        <name>async_enabled</name>
-        <number>2</number>
-        <prettyName>Asynchronous rendering</prettyName>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
-      </async_enabled>
-      <content>
-        <disabled>0</disabled>
-        <editor>Text</editor>
-        <name>content</name>
-        <number>1</number>
-        <prettyName>Executed Content</prettyName>
-        <restricted>0</restricted>
-        <rows>25</rows>
-        <size>120</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
-      </content>
-      <extensionPointId>
-        <disabled>0</disabled>
-        <name>extensionPointId</name>
-        <number>5</number>
-        <prettyName>Extension Point ID</prettyName>
-        <size>30</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
-      </extensionPointId>
-      <name>
-        <disabled>0</disabled>
-        <name>name</name>
-        <number>6</number>
-        <prettyName>Extension ID</prettyName>
-        <size>30</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
-      </name>
-      <parameters>
-        <contenttype>PureText</contenttype>
-        <disabled>0</disabled>
-        <editor>PureText</editor>
-        <name>parameters</name>
-        <number>7</number>
-        <prettyName>Extension Parameters</prettyName>
-        <restricted>0</restricted>
-        <rows>10</rows>
-        <size>40</size>
-        <unmodifiable>0</unmodifiable>
-        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
-      </parameters>
-      <scope>
+        <classType>com.xpn.xwiki.objects.classes.GroupsClass</classType>
+      </groups>
+      <levels>
         <cache>0</cache>
         <disabled>0</disabled>
         <displayType>select</displayType>
-        <freeText>forbidden</freeText>
-        <largeStorage>0</largeStorage>
-        <multiSelect>0</multiSelect>
-        <name>scope</name>
-        <number>8</number>
-        <prettyName>Extension Scope</prettyName>
+        <multiSelect>1</multiSelect>
+        <name>levels</name>
+        <number>2</number>
+        <prettyName>Levels</prettyName>
         <relationalStorage>0</relationalStorage>
         <separator> </separator>
-        <separators>|, </separators>
-        <size>1</size>
+        <size>3</size>
         <unmodifiable>0</unmodifiable>
-        <values>wiki=Current Wiki|user=Current User|global=Global</values>
-        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
-      </scope>
+        <classType>com.xpn.xwiki.objects.classes.LevelsClass</classType>
+      </levels>
+      <users>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <multiSelect>1</multiSelect>
+        <name>users</name>
+        <number>3</number>
+        <picker>1</picker>
+        <prettyName>Users</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <size>5</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.UsersClass</classType>
+      </users>
     </class>
     <property>
-      <async_cached>0</async_cached>
+      <allow>1</allow>
     </property>
     <property>
-      <async_context/>
+      <groups>XWiki.XWikiAdminGroup</groups>
     </property>
     <property>
-      <async_enabled>0</async_enabled>
+      <levels>edit,delete</levels>
     </property>
     <property>
-      <content/>
-    </property>
-    <property>
-      <extensionPointId>org.xwiki.platform.panels.Applications</extensionPointId>
-    </property>
-    <property>
-      <name>com.xwiki.openproject.panels.Applications</name>
-    </property>
-    <property>
-      <parameters>label=$services.localization.render('openproject.dashboard.application.label')
-target=OpenProject.WebHome
-icon=icon:list</parameters>
-    </property>
-    <property>
-      <scope/>
+      <users/>
     </property>
   </object>
 </xwikidoc>
