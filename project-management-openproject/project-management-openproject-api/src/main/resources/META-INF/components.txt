@@ -34,6 +34,7 @@ com.xwiki.projectmanagement.openproject.internal.listener.OpenProjectSpaceCreati
 com.xwiki.projectmanagement.openproject.internal.listener.ProjectMacroRestrictor
 com.xwiki.projectmanagement.openproject.internal.listener.OpenProjectTemplateCopyListener
 com.xwiki.projectmanagement.openproject.internal.listener.DefaultConnectionListener
+com.xwiki.projectmanagement.openproject.internal.listener.OpenProjectMacroDisplayListeners
 com.xwiki.projectmanagement.openproject.internal.listener.StyleSetupJobSchedulerListener
 com.xwiki.projectmanagement.openproject.internal.rest.connection.HandleConnections
 com.xwiki.projectmanagement.openproject.internal.rest.workPackages.HandleWorkPackages

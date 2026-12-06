@@ -25,6 +25,10 @@ import com.xwiki.projectmanagement.macro.ProjectManagementAsyncMacroParams;
  * Implemented by macro parameters that target a specific OpenProject project. Allows the dashboard project picker to
  * drive the project of all macros on the page, in the same way {@link OpenProjectInstanceHolder} does for the
  * instance.
+ * <p>
+ * It belongs to the API module, which is installed once for all the wikis, like the listener that sets the project of
+ * the macros (OpenProjectMacroDisplayListeners): the macros are installed per wiki, and the listener recognizes the
+ * parameters of the macros of all the wikis through it.
  *
  * @version $Id$
  */
