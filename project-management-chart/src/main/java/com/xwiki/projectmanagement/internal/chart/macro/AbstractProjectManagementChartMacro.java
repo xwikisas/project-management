@@ -1,4 +1,4 @@
-package com.xwiki.projectmanagement.internal.macro;
+package com.xwiki.projectmanagement.internal.chart.macro;
 
 /*
  * See the NOTICE file distributed with this work for additional
@@ -51,14 +51,17 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xwiki.projectmanagement.chart.displayer.ChartTypeDisplayer;
+import com.xwiki.projectmanagement.chart.macro.ProjectManagementChartMacroParameters;
 import com.xwiki.projectmanagement.exception.WorkItemException;
 import com.xwiki.projectmanagement.internal.DefaultProjectManagementClientExecutionContext;
+import com.xwiki.projectmanagement.internal.macro.AbstractWorkItemsMacro;
+import com.xwiki.projectmanagement.internal.macro.PresetFiltersCombiner;
+import com.xwiki.projectmanagement.internal.macro.ProjectManagementAsyncExecutor;
 import com.xwiki.projectmanagement.internal.source.WorkItemNameResolver;
 import com.xwiki.projectmanagement.internal.source.WorkItemSourceReader;
 import com.xwiki.projectmanagement.internal.source.WorkItemSourceRequest;
 import com.xwiki.projectmanagement.internal.source.WorkItemSourceResult;
 import com.xwiki.projectmanagement.macro.ProjectManagementAsyncMacroParams;
-import com.xwiki.projectmanagement.macro.ProjectManagementChartMacroParameters;
 import com.xwiki.projectmanagement.model.PaginatedResult;
 import com.xwiki.projectmanagement.model.WorkItem;
 

@@ -1,0 +1,5 @@
+com.xwiki.projectmanagement.internal.chart.displayer.DoughnutChartDisplayer
+com.xwiki.projectmanagement.internal.chart.displayer.LineChartDisplayer
+com.xwiki.projectmanagement.internal.chart.rest.DefaultChartDisplayerResource
+com.xwiki.projectmanagement.internal.chart.displayer.BarChartDisplayer
+com.xwiki.projectmanagement.internal.chart.displayer.PieChartDisplayer

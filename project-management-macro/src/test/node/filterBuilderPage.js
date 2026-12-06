@@ -146,8 +146,8 @@ export async function displayFilterBuilder(properties, l10n = {}) {
 }
 
 /**
- * Displays the series of a chart macro (projectmanagementfilters/edit.vm), replacing the content of the page, with the
- * script binding them to the parameter holding them (filterParameter.js).
+ * Displays the series of a chart macro (projectmanagementfilters/edit.vm, in project-management-chart), replacing the
+ * content of the page, with the script binding them to the parameter holding them (filterParameter.js).
  *
  * @param properties the properties that can be filtered on, as given by the filter_properties template
  * @param value the value of the parameter holding the series: Live Data configurations, as JSON

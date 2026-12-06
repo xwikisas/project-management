@@ -17,14 +17,14 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement;
+package com.xwiki.projectmanagement.chart;
 
 /**
- * Interface representing the project management chart types.
+ * Interface representing the project management chart type params.
  *
  * @version $Id$
  * @since 1.2.0-rc-1
  */
-public interface ProjectManagementChartType
+public interface ProjectManagementChartTypeParams
 {
 }
