@@ -40,11 +40,9 @@ import com.xwiki.projectmanagement.internal.macro.ProjectManagementAsyncExecutor
 import com.xwiki.projectmanagement.openproject.OpenProjectInstanceHolder;
 import com.xwiki.projectmanagement.openproject.internal.LicenseChecker;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectAssignedToMeMacroParameters;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectChartMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectCreateWorkPackageMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectNewsMacroParameters;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectOpenClosedMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectProjectDetailsMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectProjectMembersMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectProjectsMacroParameters;
@@ -70,12 +68,6 @@ class MissingLicenseTest
 
     @InjectMockComponents
     private OpenProjectAssignedToMeMacro assignedToMeMacro;
-
-    @InjectMockComponents
-    private OpenProjectChartMacro chartMacro;
-
-    @InjectMockComponents
-    private OpenProjectOpenClosedMacro openClosedMacro;
 
     @InjectMockComponents
     private OpenProjectCreateWorkPackageMacro createWorkPackageMacro;
@@ -126,8 +118,6 @@ class MissingLicenseTest
         return Stream.of(
             macro("openproject", test -> test.openProjectMacro, new OpenProjectMacroParameters()),
             macro("assigned to me", test -> test.assignedToMeMacro, new OpenProjectAssignedToMeMacroParameters()),
-            macro("chart", test -> test.chartMacro, new OpenProjectChartMacroParameters()),
-            macro("open/closed", test -> test.openClosedMacro, new OpenProjectOpenClosedMacroParameters()),
             macro("create work package", test -> test.createWorkPackageMacro,
                 new OpenProjectCreateWorkPackageMacroParameters()),
             macro("news", test -> test.newsMacro, new OpenProjectNewsMacroParameters()),

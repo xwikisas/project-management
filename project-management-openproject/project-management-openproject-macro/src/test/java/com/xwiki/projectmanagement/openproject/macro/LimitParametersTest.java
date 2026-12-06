@@ -25,7 +25,6 @@ import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -114,14 +113,6 @@ class LimitParametersTest
         assertEquals(defaultLimit, descriptor.getProperty(LIMIT).getDefaultValue());
         assertTrue(descriptor.getProperty(COUNT).isDisplayHidden());
         assertTrue(descriptor.getProperty(COUNT).isDeprecated());
-    }
-
-    @Test
-    void chartOffsetIsNotDisplayed()
-    {
-        // Skipping work packages makes little sense for a chart: the parameter only stays for the existing macros.
-        assertTrue(this.beanManager.getBeanDescriptor(OpenProjectChartMacroParameters.class).getProperty("offset")
-            .isDisplayHidden());
     }
 
     private <T> T populate(Supplier<T> parameters, Map<String, String> values) throws Exception

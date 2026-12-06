@@ -68,11 +68,9 @@ class ParameterOrderTest
     @ParameterizedTest
     @ValueSource(classes = {
         OpenProjectAssignedToMeMacroParameters.class,
-        OpenProjectChartMacroParameters.class,
         OpenProjectCreateWorkPackageMacroParameters.class,
         OpenProjectMacroParameters.class,
         OpenProjectNewsMacroParameters.class,
-        OpenProjectOpenClosedMacroParameters.class,
         OpenProjectProjectDetailsMacroParameters.class,
         OpenProjectProjectMembersMacroParameters.class,
         OpenProjectProjectsMacroParameters.class,

@@ -73,24 +73,34 @@ class TranslationsTest
     @ValueSource(strings = { "", "_fr", "_de" })
     void apostrophesOfTranslationsWithoutParameter(String locale) throws Exception
     {
+        assertEquals(List.of(), getDoubledApostrophes(locale));
+    }
+
+    /**
+     * @param locale the suffix of the translation bundle, e.g. {@code _fr}
+     * @return the keys of the translations without parameter whose apostrophes are doubled, in the bundle of the
+     *     module under test (the first one on the class path), also used by the modules of the optional features
+     */
+    static List<String> getDoubledApostrophes(String locale) throws Exception
+    {
         Properties translations = new Properties();
-        try (InputStream input = getClass().getResourceAsStream("/ApplicationResources" + locale + ".properties")) {
+        try (InputStream input =
+            TranslationsTest.class.getResourceAsStream("/ApplicationResources" + locale + ".properties"))
+        {
             assertNotNull(input);
             translations.load(input);
         }
 
-        List<String> doubled = translations.stringPropertyNames().stream().sorted().filter(key -> {
+        return translations.stringPropertyNames().stream().sorted().filter(key -> {
             String value = translations.getProperty(key);
             return value.contains("''") && !PARAMETER.matcher(value).find();
         }).collect(Collectors.toList());
-
-        assertEquals(List.of(), doubled);
     }
 
     /**
      * The macro editor names the work items as OpenProject does ("work packages"): the generic labels of the filter
-     * builder, of the source widget and of the chart options that name the work items are replaced by OpenProject
-     * ones.
+     * builder and of the source widget that name the work items are replaced by OpenProject ones (the chart options
+     * are checked by the chart module).
      */
     @Test
     void macroEditorLabelsNameTheWorkPackages() throws Exception
@@ -99,19 +109,25 @@ class TranslationsTest
         Stream<String> filterBuilderKeys = Stream.concat(
             FILTER_BUILDER_LABELS.stream().map(key -> "macro.filter." + key),
             Stream.of(SERIES_NO_FILTER, SERIES_SUMMARY));
-        // The options of the chart types (see DefaultChartDisplayerResource) are worded by the client as well.
-        Stream<String> sourceAndChartKeys = translations.stringPropertyNames().stream()
-            .filter(key -> key.startsWith(GENERIC_PREFIX + "macro.source.")
-                || key.startsWith(GENERIC_PREFIX + "chart."))
+        Stream<String> sourceKeys = translations.stringPropertyNames().stream()
+            .filter(key -> key.startsWith(GENERIC_PREFIX + "macro.source."))
             .map(key -> key.substring(GENERIC_PREFIX.length()));
 
-        List<String> workItemLabels = Stream.concat(filterBuilderKeys, sourceAndChartKeys).sorted().filter(key -> {
+        assertEquals(List.of(), getWorkItemLabels(translations, Stream.concat(filterBuilderKeys, sourceKeys)));
+    }
+
+    /**
+     * @param translations the translations of the modules on the class path
+     * @param keys the keys of the labels, without the generic or OpenProject prefix
+     * @return the keys whose label, the OpenProject one or else the generic one, names the work items "work items"
+     */
+    static List<String> getWorkItemLabels(Properties translations, Stream<String> keys)
+    {
+        return keys.sorted().filter(key -> {
             String label = translations.getProperty(OPENPROJECT_PREFIX + key,
                 translations.getProperty(GENERIC_PREFIX + key, ""));
             return label.toLowerCase().contains("work item");
         }).collect(Collectors.toList());
-
-        assertEquals(List.of(), workItemLabels);
     }
 
     /**
@@ -161,11 +177,11 @@ class TranslationsTest
     /**
      * @return the translations of this module and of the generic modules, whose resources are on the class path too
      */
-    private Properties loadAllTranslations() throws Exception
+    static Properties loadAllTranslations() throws Exception
     {
         Properties translations = new Properties();
         for (URL resource : Collections.list(
-            getClass().getClassLoader().getResources("ApplicationResources.properties")))
+            TranslationsTest.class.getClassLoader().getResources("ApplicationResources.properties")))
         {
             try (InputStream input = resource.openStream()) {
                 translations.load(input);

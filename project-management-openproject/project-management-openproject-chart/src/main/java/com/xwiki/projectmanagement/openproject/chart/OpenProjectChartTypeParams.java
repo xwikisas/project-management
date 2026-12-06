@@ -17,13 +17,13 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement.openproject;
+package com.xwiki.projectmanagement.openproject.chart;
 
 import org.xwiki.stability.Unstable;
 
 /**
  * The display type of the {@code typeParams} parameter (the Chart Options) of the OpenProject chart macros: the
- * widget of {@link com.xwiki.projectmanagement.chart.ProjectManagementChartTypeParams}, worded for OpenProject.
+ * widget of {@code com.xwiki.projectmanagement.chart.ProjectManagementChartTypeParams}, worded for OpenProject.
  *
  * @version $Id$
  * @since 1.5.0

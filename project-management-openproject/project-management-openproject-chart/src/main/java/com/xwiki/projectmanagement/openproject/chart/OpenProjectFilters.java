@@ -17,14 +17,14 @@
  * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
  * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
  */
-package com.xwiki.projectmanagement.openproject;
+package com.xwiki.projectmanagement.openproject.chart;
 
 /**
- * Interface representing a preset defined by the OpenProject client for charts.
+ * Class representing the OpenProject filters.
  *
  * @version $Id$
- * @since 1.3.0
+ * @since 1.2.0-rc-1
  */
-public interface OpenProjectChartPreset
+public interface OpenProjectFilters
 {
 }

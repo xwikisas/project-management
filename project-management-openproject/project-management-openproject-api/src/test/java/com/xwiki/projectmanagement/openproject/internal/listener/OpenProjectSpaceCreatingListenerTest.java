@@ -316,6 +316,32 @@ class OpenProjectSpaceCreatingListenerTest
     }
 
     @Test
+    void sectionOfUninstalledChartsIsRemoved() throws Exception
+    {
+        setRelation("op", "7");
+        when(this.macroManager.exists(new MacroId("openprojectchart"))).thenReturn(false);
+
+        // The layout of the charts in the space template: their columns, container and section are removed.
+        assertEquals("== Assigned to Me ==\n\n{{openproject instance=\"op\"}}\nproject = 7\n{{/openproject}}\n\n"
+            + "== Useful Links ==\n\nLinks",
+            create("== Assigned to Me ==\n\n{{openproject/}}\n\n== Project Health Charts ==\n\n"
+                + "{{container layoutStyle=\"columns\"}}\n(((\n{{openprojectchart filters=\"" + SERIES + "\"/}}\n)))\n\n"
+                + "(((\n{{openprojectchart property=\"type\" type=\"pie\"/}}\n)))\n{{/container}}\n\n"
+                + "== Useful Links ==\n\nLinks"));
+    }
+
+    @Test
+    void customizedLayoutOfUninstalledChartsIsKept() throws Exception
+    {
+        when(this.macroManager.exists(new MacroId("openprojectchart"))).thenReturn(false);
+
+        // The cell keeps the columns of the table aligned, and the page keeps its parent section.
+        assertEquals("= Overview =\n\n|=Chart|=Text\n||Text",
+            create("= Overview =\n\n|=Chart|=Text\n|{{openprojectchart/}}|Text\n\n"
+                + "== Charts ==\n\n{{openprojectchart/}}"));
+    }
+
+    @Test
     void macrosOfUninstalledFeaturesAreRemovedWithoutRelation() throws Exception
     {
         when(this.macroManager.exists(new MacroId("openprojectcalendar"))).thenReturn(false);

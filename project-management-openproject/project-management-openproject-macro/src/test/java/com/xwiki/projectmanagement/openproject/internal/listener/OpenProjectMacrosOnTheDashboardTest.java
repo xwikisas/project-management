@@ -19,10 +19,7 @@
  */
 package com.xwiki.projectmanagement.openproject.internal.listener;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 import javax.inject.Named;
 
@@ -35,7 +32,6 @@ import org.xwiki.model.reference.DocumentReference;
 import org.xwiki.model.reference.LocalDocumentReference;
 import org.xwiki.observation.internal.DefaultObservationManager;
 import org.xwiki.rendering.block.Block;
-import org.xwiki.rendering.block.WordBlock;
 import org.xwiki.rendering.macro.Macro;
 import org.xwiki.rendering.transformation.MacroTransformationContext;
 import org.xwiki.test.annotation.ComponentList;
@@ -51,16 +47,13 @@ import com.xpn.xwiki.test.MockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.InjectMockitoOldcore;
 import com.xpn.xwiki.test.junit5.mockito.OldcoreTest;
 import com.xpn.xwiki.test.reference.ReferenceComponentList;
-import com.xwiki.projectmanagement.ProjectManagementClientExecutionContext;
 import com.xwiki.projectmanagement.ProjectManagementManager;
-import com.xwiki.projectmanagement.chart.displayer.ChartTypeDisplayer;
 import com.xwiki.projectmanagement.internal.DefaultProjectManagementClientExecutionContext;
 import com.xwiki.projectmanagement.internal.macro.ProjectManagementAsyncExecutor;
 import com.xwiki.projectmanagement.internal.source.WorkItemSourceReader;
 import com.xwiki.projectmanagement.macro.ProjectManagementAsyncMacroParams;
 import com.xwiki.projectmanagement.model.Linkable;
 import com.xwiki.projectmanagement.model.PaginatedResult;
-import com.xwiki.projectmanagement.model.WorkItem;
 import com.xwiki.projectmanagement.openproject.OpenProjectApiClient;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConfiguration;
 import com.xwiki.projectmanagement.openproject.config.OpenProjectConnection;
@@ -69,11 +62,9 @@ import com.xwiki.projectmanagement.openproject.internal.OpenProjectLiveDataColum
 import com.xwiki.projectmanagement.openproject.internal.OpenProjectMacroTestUtils;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccess;
 import com.xwiki.projectmanagement.openproject.internal.access.OpenProjectAccessResult;
-import com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectChartMacro;
 import com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectMacro;
 import com.xwiki.projectmanagement.openproject.internal.macro.OpenProjectProjectsMacro;
 import com.xwiki.projectmanagement.openproject.internal.processing.WorkPackageFieldsCache;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectChartMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectProjectsMacroParameters;
 import com.xwiki.projectmanagement.openproject.model.Project;
@@ -109,9 +100,6 @@ class OpenProjectMacrosOnTheDashboardTest
     private OpenProjectProjectsMacro projectsMacro;
 
     @InjectMockComponents
-    private OpenProjectChartMacro chartMacro;
-
-    @InjectMockComponents
     private OpenProjectMacro openProjectMacro;
 
     @MockComponent
@@ -133,10 +121,6 @@ class OpenProjectMacrosOnTheDashboardTest
 
     @MockComponent
     private ProjectManagementManager projectManagementManager;
-
-    @MockComponent
-    @Named("bar")
-    private ChartTypeDisplayer barDisplayer;
 
     @Mock
     private OpenProjectApiClient apiClient;
@@ -180,28 +164,6 @@ class OpenProjectMacrosOnTheDashboardTest
     }
 
     @Test
-    void chartMacroUsesTheSelectedConnection() throws Exception
-    {
-        DefaultProjectManagementClientExecutionContext executionContext =
-            this.componentManager.getInstance(ProjectManagementClientExecutionContext.class);
-        Map<String, Long> counts = Map.of("New", 1L);
-        Map<String, Object> clientCallContext = new HashMap<>();
-        when(this.projectManagementManager.countWorkItems("openproject", List.of(), WorkItem.KEY_STATUS))
-            .thenAnswer(invocation -> {
-                clientCallContext.putAll(executionContext.getContext());
-                return Optional.of(counts);
-            });
-        when(this.barDisplayer.getParameterTypeTemplate()).thenReturn(new HashMap<>());
-        List<Block> chart = List.of(new WordBlock("chart"));
-        when(this.barDisplayer.executeCounts(List.of(counts), WorkItem.KEY_STATUS, List.of(), this.context,
-            new HashMap<>())).thenReturn(chart);
-
-        assertChart(chart, this.chartMacro.execute(new OpenProjectChartMacroParameters(), "", this.context));
-        // The connection is passed to the OpenProject client through the execution context.
-        assertEquals("dashboard", clientCallContext.get("instance"));
-    }
-
-    @Test
     @SuppressWarnings("unchecked")
     void workItemsMacroUsesTheSelectedConnection() throws Exception
     {
@@ -213,11 +175,5 @@ class OpenProjectMacrosOnTheDashboardTest
 
         assertEquals("client=openproject&instance=dashboard&translationPrefix=openproject.",
             parameters.getSourceParameters());
-    }
-
-    private static void assertChart(List<Block> chart, List<Block> result)
-    {
-        // The asynchronous executor wraps the result, so that it can be initialized after an asynchronous rendering.
-        assertEquals(chart, result);
     }
 }
