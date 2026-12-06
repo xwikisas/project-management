@@ -31,6 +31,7 @@ import org.xwiki.observation.EventListener;
 import org.xwiki.rendering.block.Block;
 import org.xwiki.rendering.internal.parser.DefaultContentParser;
 import org.xwiki.rendering.internal.parser.reference.type.URLResourceReferenceTypeParser;
+import org.xwiki.rendering.internal.renderer.plain.PlainTextRenderer;
 import org.xwiki.rendering.internal.renderer.plain.PlainTextRendererFactory;
 import org.xwiki.rendering.internal.syntax.DefaultSyntaxRegistry;
 import org.xwiki.rendering.macro.Macro;
@@ -41,6 +42,7 @@ import org.xwiki.rendering.macro.MacroManager;
 import org.xwiki.rendering.macro.descriptor.DefaultContentDescriptor;
 import org.xwiki.rendering.macro.descriptor.MacroDescriptor;
 import org.xwiki.rendering.parser.Parser;
+import org.xwiki.rendering.renderer.reference.link.LinkLabelGenerator;
 import org.xwiki.rendering.syntax.Syntax;
 import org.xwiki.test.annotation.ComponentList;
 import org.xwiki.test.junit5.mockito.InjectComponentManager;
@@ -63,12 +65,14 @@ import com.xwiki.projectmanagement.relations.RelationsManager;
 import com.xwiki.projectmanagement.relations.store.ProjectManagementRelation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -80,8 +84,8 @@ import static org.mockito.Mockito.when;
 @XWikiSyntax21ComponentList
 @ReferenceComponentList
 @ComponentList({ IterativeMacroBlockFinder.class, DefaultMacroUtils.class, OpenProjectSpaceCreatingListener.class,
-    ProjectMacroRestrictor.class, URLResourceReferenceTypeParser.class, PlainTextRendererFactory.class,
-    DefaultSyntaxRegistry.class, DefaultContentParser.class, QueryWorkItemSource.class, WorkItemSourceReader.class })
+    ProjectMacroRestrictor.class, MissingFeatureMacroRemover.class, URLResourceReferenceTypeParser.class,
+    PlainTextRendererFactory.class, PlainTextRenderer.class, DefaultSyntaxRegistry.class, DefaultContentParser.class, QueryWorkItemSource.class, WorkItemSourceReader.class })
 class OpenProjectSpaceCreatingListenerTest
 {
     private static final LocalDocumentReference SPACE_MARKER_CLASS =
@@ -116,6 +120,12 @@ class OpenProjectSpaceCreatingListenerTest
     @MockComponent
     private MacroContentParser macroContentParser;
 
+    /**
+     * Used by the plain text renderer that the parser uses to generate the ids of the headings.
+     */
+    @MockComponent
+    private LinkLabelGenerator linkLabelGenerator;
+
     private OpenProjectSpaceCreatingListener listener;
 
     @BeforeEach
@@ -124,6 +134,8 @@ class OpenProjectSpaceCreatingListenerTest
         this.listener = this.componentManager.getInstance(EventListener.class,
             OpenProjectSpaceCreatingListener.class.getName());
 
+        // All the features of the OpenProject integration are installed.
+        when(this.macroManager.exists(any(MacroId.class))).thenReturn(true);
         // Only the container macro has wiki content, which the listener looks into.
         when(this.macroManager.getMacro(any())).thenThrow(new MacroLookupException("Not a wiki macro"));
         Macro<?> container = mock(Macro.class);
@@ -289,8 +301,38 @@ class OpenProjectSpaceCreatingListenerTest
     }
 
     @Test
+    void macrosOfUninstalledFeaturesAreRemoved() throws Exception
+    {
+        setRelation("op", "7");
+        when(this.macroManager.exists(new MacroId("openprojectcalendar"))).thenReturn(false);
+        when(this.macroManager.exists(new MacroId("openprojectchart"))).thenReturn(false);
+
+        // The section holding only the calendar is removed; the chart is removed from the content of the container.
+        assertEquals("= Specifications =\n\nText\n\n== Tickets ==\n\n{{openproject instance=\"op\"}}\nproject = 7\n"
+            + "{{/openproject}}\n\n{{container}}\nBefore the chart.\n{{/container}}",
+            create("= Specifications =\n\nText\n\n== Calendar ==\n\n{{openprojectcalendar firstDay=\"MONDAY\"/}}\n\n"
+                + "== Tickets ==\n\n{{openproject/}}\n\n{{container}}\nBefore the chart.\n\n{{openprojectchart/}}\n"
+                + "{{/container}}"));
+    }
+
+    @Test
+    void macrosOfUninstalledFeaturesAreRemovedWithoutRelation() throws Exception
+    {
+        when(this.macroManager.exists(new MacroId("openprojectcalendar"))).thenReturn(false);
+
+        // The section keeps its other content.
+        assertEquals("== Plan ==\n\nThe calendar is gone.",
+            create("== Plan ==\n\nThe calendar is gone.\n\n{{openprojectcalendar/}}"));
+        // The page keeps waiting for its relation.
+        assertNotNull(this.oldcore.getSpyXWiki().getDocument(PAGE, this.oldcore.getXWikiContext())
+            .getXObject(SPACE_MARKER_CLASS));
+    }
+
+    @Test
     void pageWithoutRelationIsLeftUnchanged() throws Exception
     {
         assertEquals("{{openproject/}}", create("{{openproject/}}"));
+        // Only the creation of the page saved it.
+        verify(this.oldcore.getSpyXWiki()).saveDocument(any(XWikiDocument.class), any(XWikiContext.class));
     }
 }

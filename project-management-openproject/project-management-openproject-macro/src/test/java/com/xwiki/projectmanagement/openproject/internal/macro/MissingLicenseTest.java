@@ -40,7 +40,6 @@ import com.xwiki.projectmanagement.internal.macro.ProjectManagementAsyncExecutor
 import com.xwiki.projectmanagement.openproject.OpenProjectInstanceHolder;
 import com.xwiki.projectmanagement.openproject.internal.LicenseChecker;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectAssignedToMeMacroParameters;
-import com.xwiki.projectmanagement.openproject.macro.OpenProjectCalendarMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectChartMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectCreateWorkPackageMacroParameters;
 import com.xwiki.projectmanagement.openproject.macro.OpenProjectMacroParameters;
@@ -77,9 +76,6 @@ class MissingLicenseTest
 
     @InjectMockComponents
     private OpenProjectOpenClosedMacro openClosedMacro;
-
-    @InjectMockComponents
-    private OpenProjectCalendarMacro calendarMacro;
 
     @InjectMockComponents
     private OpenProjectCreateWorkPackageMacro createWorkPackageMacro;
@@ -132,7 +128,6 @@ class MissingLicenseTest
             macro("assigned to me", test -> test.assignedToMeMacro, new OpenProjectAssignedToMeMacroParameters()),
             macro("chart", test -> test.chartMacro, new OpenProjectChartMacroParameters()),
             macro("open/closed", test -> test.openClosedMacro, new OpenProjectOpenClosedMacroParameters()),
-            macro("calendar", test -> test.calendarMacro, new OpenProjectCalendarMacroParameters()),
             macro("create work package", test -> test.createWorkPackageMacro,
                 new OpenProjectCreateWorkPackageMacroParameters()),
             macro("news", test -> test.newsMacro, new OpenProjectNewsMacroParameters()),
