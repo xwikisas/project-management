@@ -28,6 +28,7 @@ import javax.inject.Named;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.xwiki.model.reference.DocumentReference;
@@ -45,6 +46,7 @@ import org.xwiki.velocity.tools.JSONTool;
 
 import com.xpn.xwiki.doc.XWikiDocument;
 import com.xpn.xwiki.objects.BaseObject;
+import com.xwiki.projectmanagement.openproject.script.OpenProjectScriptService;
 
 import net.sf.json.JSONObject;
 
@@ -82,6 +84,17 @@ class OpenProjectSourceJsonPageTest extends PageTest
     @MockComponent(classToMock = QueryManagerScriptService.class)
     @Named("query")
     private ScriptService queryScriptService;
+
+    @MockComponent(classToMock = OpenProjectScriptService.class)
+    @Named("openproject")
+    private ScriptService openProjectScriptService;
+
+    @BeforeEach
+    void setUp()
+    {
+        // The feature providing the OpenProject accounts of the users is installed.
+        when(((OpenProjectScriptService) this.openProjectScriptService).isUserAccountsAvailable()).thenReturn(true);
+    }
 
     /**
      * Renders the connection list with a single connection, set up by the given consumer.
@@ -184,5 +197,24 @@ class OpenProjectSourceJsonPageTest extends PageTest
         assertTrue(actions.select(".op-auth-button").isEmpty(), actions.html());
         assertFalse(row.getString("clientId").contains("obsolete client id"), row.getString("clientId"));
         assertFalse(row.getString("clientSecret").contains("•"), row.getString("clientSecret"));
+    }
+
+    @Test
+    void connectionWithUserAccountsWithoutTheOpenProjectAccountsFeature() throws Exception
+    {
+        when(((OpenProjectScriptService) this.openProjectScriptService).isUserAccountsAvailable()).thenReturn(false);
+
+        JSONObject row = renderConnectionRow(connection -> {
+            connection.setStringValue("connectionName", "main");
+            connection.setStringValue("serverURL", "https://op.example.org");
+            connection.setStringValue("clientId", "client id");
+            connection.setStringValue("accessMode", "PUBLIC_DATA_AND_USER_ACCOUNTS");
+        });
+
+        // The stored access mode is kept, but there's nothing to authorize.
+        Document actions = Jsoup.parseBodyFragment(row.getString("actions"));
+        assertEquals("PUBLIC_DATA_AND_USER_ACCOUNTS", actions.selectFirst(".edit-button").attr("data-access-mode"));
+        assertTrue(actions.select(".op-auth-button").isEmpty(), actions.html());
+        assertEquals("openproject.config.userAccountsUnavailable", row.getString("isAuthorized"));
     }
 }

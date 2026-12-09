@@ -19,8 +19,6 @@
  */
 package com.xwiki.projectmanagement.openproject.internal.service;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -118,6 +116,9 @@ public class HandleConnectionsService
     private OpenProjectApiClientFactory openProjectApiClientFactory;
 
     @Inject
+    private ConnectionInputValidator connectionInputValidator;
+
+    @Inject
     private Logger logger;
 
     /**
@@ -137,8 +138,9 @@ public class HandleConnectionsService
      * @param documentReference the document reference
      * @throws ConnectionSaveException if the document is not in the connections space, if a new or changed connection
      *     name contains a slash, a backslash or a percent sign, or is made only of dots (it's part of the REST URLs),
-     *     if the client id or the client
-     *     secret is missing while the access mode lets the users connect their account, if the server URL is not
+     *     if the access mode lets the users connect their account while the feature providing the OpenProject accounts
+     *     isn't installed, if the client id or the client secret is missing while the access mode lets the users
+     *     connect their account, if the server URL is not
      *     valid, if a configuration with the same name already exists or if the existing page can't be updated
      * @throws ProjectManagementException if the query failed or the document retrieval/creation fails
      */
@@ -154,7 +156,7 @@ public class HandleConnectionsService
                 this.compactSerializer.serialize(documentReference)));
         }
 
-        checkServerURL(openProjectConnection.getServerURL());
+        this.connectionInputValidator.check(openProjectConnection);
 
         XWikiContext context = this.xcontextProvider.get();
         try {
@@ -198,22 +200,6 @@ public class HandleConnectionsService
         {
             throw ConnectionSaveException.invalid(String.format("The connection name [%s] is not valid: it can't "
                 + "contain [/], [\\] or [%%], nor be made only of dots.", connectionName));
-        }
-    }
-
-    private void checkServerURL(String serverURL) throws ProjectManagementException
-    {
-        boolean valid = false;
-        try {
-            URI uri = new URI(StringUtils.defaultString(serverURL));
-            valid = ("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))
-                && StringUtils.isNotEmpty(uri.getHost());
-        } catch (URISyntaxException e) {
-            // Not a valid URL.
-        }
-        if (!valid) {
-            throw ConnectionSaveException.invalid(String.format("The server URL [%s] is not valid: it must be an "
-                + "absolute HTTP or HTTPS URL, e.g. [https://openproject.example.com].", serverURL));
         }
     }
 

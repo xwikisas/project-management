@@ -1,0 +1,54 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<xwikidoc version="1.5" reference="OpenProject.Code.OAuthTranslations" locale="fr">
+  <web>OpenProject.Code</web>
+  <name>OAuthTranslations</name>
+  <language>fr</language>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>1</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>OAuthTranslations</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>openproject.config.authorize.notAllowed=La connexion OpenProject {0} ne permet pas aux utilisateurs de connecter leur compte OpenProject.
+openproject.userprofile.menu=OpenProject
+openproject.userprofile.title=Comptes OpenProject
+openproject.userprofile.description=Connectez votre compte OpenProject pour voir, dans ce wiki, les données OpenProject auxquelles votre compte a accès. Sans le connecter, vous ne voyez que les données publiques des connexions qui les affichent, le cas échéant.
+openproject.userprofile.noConnections=Aucune connexion OpenProject de ce wiki ne permet aux utilisateurs de connecter leur compte OpenProject.
+openproject.userprofile.connection=Connexion
+openproject.userprofile.server=Serveur
+openproject.userprofile.status=Statut
+openproject.userprofile.actions=Actions
+openproject.userprofile.connected=Connecté
+openproject.userprofile.notConnected=Non connecté
+openproject.userprofile.connect=Connecter
+openproject.userprofile.disconnect=Déconnecter
+openproject.userprofile.disconnected=Votre compte OpenProject a été déconnecté de {0}.
+openproject.userprofile.disconnectFailed=Impossible de déconnecter votre compte OpenProject de {0}.</content>
+</xwikidoc>
