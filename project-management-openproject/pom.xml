@@ -40,7 +40,7 @@
   </modules>
 
   <properties>
-    <contrib.oauth2.version>2.31.0</contrib.oauth2.version>
+    <contrib.oauth2.version>2.32.0</contrib.oauth2.version>
   </properties>
 
 </project>
