@@ -35,7 +35,7 @@
     <xwikipro.commons.version>1.5.0</xwikipro.commons.version>
     <licensing.version>1.33.1</licensing.version>
     <urlshortener.version>1.5.1</urlshortener.version>
-    <fullcalendar.version>2.5.5</fullcalendar.version>
+    <fullcalendar.version>2.5.6</fullcalendar.version>
     <!-- The JavaScript unit tests (src/test/node of the modules declaring the frontend-maven-plugin), run with
          Vitest. Node must satisfy the engines of the test dependencies (see the pnpm-lock.yaml files), e.g. jsdom. -->
     <node.version>v24.22.3</node.version>
